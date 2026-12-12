@@ -322,3 +322,80 @@ if ("published_anchor" %in% names(labels)) {
 }
 
 ```
+
+## 6. Density-Preserving Embedding of the Primary Solution
+
+Two-dimensional embeddings of the primary configuration's *k* = 2 solution, for the cluster-heterogeneity figure built by the results compiler. Each participant is represented so that Euclidean distance reproduces the Huang distance used by k-prototypes exactly: numeric features as clustered (z-scored), and each categorical level one-hot coded and scaled by √(λ/2), so that a categorical mismatch contributes exactly λ. A density-preserving embedding (`uwot`, `dens_scale = 1`, an approximation to densMAP) is compared with a standard UMAP embedding. Density preservation is evaluated with densMAP's own criterion: the Spearman correlation between each participant's log local radius (mean distance to its 30 nearest neighbors) in the original space and in the embedding. Coordinates, silhouette widths, and diagnostics are saved for the compiler; no figures are produced here.
+
+```{r embedding, warning = FALSE}
+
+## Density-preserving embedding of the primary solution ##
+
+#1. Lambda-weighted representation whose squared Euclidean distance equals the Huang distance
+kp_e <- fits[[primary_config]]; lab_e <- labels[[primary_config]]
+x_e <- kp_e$data; lambda_e <- kp_e$lambda
+stopifnot(length(lambda_e) == 1)
+num_e <- vapply(x_e, is.numeric, logical(1))
+X_num <- as.matrix(x_e[, num_e, drop = FALSE])
+X_cat <- do.call(cbind, lapply(names(x_e)[!num_e], function(v) stats::model.matrix(~ x_e[[v]] - 1) * sqrt(lambda_e / 2)))
+X_e <- cbind(X_num, X_cat)
+
+#1.1 Verify the equivalence on random pairs of participants before embedding
+set.seed(2026)
+pairs <- matrix(sample(nrow(x_e), 4000, replace = TRUE), ncol = 2)
+huang <- function(i, j) {
+  sum((X_num[i, ] - X_num[j, ])^2) + lambda_e * sum(vapply(names(x_e)[!num_e], function(v) x_e[[v]][i] != x_e[[v]][j], logical(1)))
+}
+max_err <- max(abs(rowSums((X_e[pairs[, 1], ] - X_e[pairs[, 2], ])^2) - mapply(huang, pairs[, 1], pairs[, 2])))
+stopifnot(max_err < 1e-8)
+cat(sprintf("Representation check: max |squared Euclidean - Huang| over 2,000 random pairs = %.1e (lambda = %.3f)\n", max_err, lambda_e))
+
+#2. Embeddings: standard UMAP and the density-preserving approximation, single-threaded with a fixed seed for reproducibility
+k_nn <- 30
+embed <- function(dens) {
+  uwot::umap(X_e, n_neighbors = k_nn, n_components = 2, min_dist = 0.1, n_epochs = 500, dens_scale = dens,
+             seed = 2026, n_threads = 1, n_sgd_threads = 0, ret_nn = TRUE, verbose = FALSE)
+}
+emb_std <- embed(NULL)
+emb_dens <- embed(1)
+
+#3. Local radius: mean distance to the k nearest neighbors (self excluded)
+r_input <- rowSums(emb_std$nn$euclidean$dist[, -1, drop = FALSE]) / (k_nn - 1)
+knn_radius_2d <- function(Y, k) {
+  out <- numeric(nrow(Y))
+  for (s in seq(1, nrow(Y), by = 500)) {
+    idx <- s:min(nrow(Y), s + 499)
+    D <- sqrt(outer(Y[idx, 1], Y[, 1], "-")^2 + outer(Y[idx, 2], Y[, 2], "-")^2)
+    out[idx] <- apply(D, 1, function(d) sum(sort.int(d, partial = k)[seq_len(k)]) / (k - 1))  # k smallest include self (0)
+  }
+  out
+}
+r_std <- knn_radius_2d(emb_std$embedding, k_nn)
+r_dens <- knn_radius_2d(emb_dens$embedding, k_nn)
+
+#4. Density preservation (densMAP criterion) and per-group summaries
+dens_diag <- tibble(
+  embedding = c("Standard UMAP", "Density-preserving (dens_scale = 1)"),
+  spearman_log_radius = c(stats::cor(log(r_input), log(r_std), method = "spearman"),
+                          stats::cor(log(r_input), log(r_dens), method = "spearman")))
+dens_diag %>%
+  kable(caption = "Density preservation: Spearman correlation of log local radius, original space vs embedding (higher = better preserved)", digits = 3) %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), full_width = FALSE)
+
+emb_out <- tibble(
+  participant_id = rownames(x_e), risk_group = lab_e$risk_group[match(rownames(x_e), lab_e$participant_id)],
+  sil_width = sils[[primary_config]][, "sil_width"], log_radius_input = log(r_input),
+  umap_1 = emb_std$embedding[, 1], umap_2 = emb_std$embedding[, 2],
+  dens_1 = emb_dens$embedding[, 1], dens_2 = emb_dens$embedding[, 2])
+emb_out %>%
+  group_by(risk_group) %>%
+  summarise(n = n(), mean_silhouette = mean(sil_width), pct_negative = 100 * mean(sil_width < 0),
+            median_log_radius_input = median(log_radius_input), .groups = "drop") %>%
+  kable(caption = "Primary solution by risk group: silhouette and local radius in the original space", digits = 3) %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), full_width = FALSE)
+
+#5. Save for the results compiler
+write.csv(emb_out, file.path(diag_dir, sprintf("k2_embedding_%s.csv", primary_config)), row.names = FALSE)
+write.csv(dens_diag, file.path(diag_dir, sprintf("k2_embedding_density_check_%s.csv", primary_config)), row.names = FALSE)
+
+```

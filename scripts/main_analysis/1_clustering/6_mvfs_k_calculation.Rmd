@@ -11,13 +11,20 @@ params:
   # Root repo path (container-safe). Set this from SLURM
   repo: !r Sys.getenv("REPO", unset = NA)
 
+  # Clustering configuration whose MVFS is evaluated (inputs and outputs namespaced by it)
+  config: "fallback_emo_ace"
+
+  # Which selected MVFS to evaluate, from 5_parsimonious_feature_selection (forward search with estimated lambda is primary)
+  mvfs_search: "forward"
+  mvfs_lambda_mode: "anchor_fixed"   # primary MVFS: lambda held at the anchor value during the search
+
   # I/O built off repo
   risk_data_rel: "data/data_processed/risk_variable_data.csv"
-  out_dir_rel: "../../../results/main_analysis/1_clustering/6_mvfs_k_calculation"
+  out_dir_rel: "results/main_analysis/1_clustering/6_mvfs_k_calculation"  # relative to repo; a config subfolder is added
 
   # Candidate MVFS feature sets to evaluate
   # - for now, just "mvfs7": the 7-feature mixed-type set (includes family_history_depression)
-  which_sets: ["mvfs7"]
+  which_sets: ["mvfs"]   # "mvfs" = the set selected by 5_parsimonious_feature_selection (the hard-coded sets below are retired)
 
   mvfs7_features:
     - mh_p_cbcl__dsm__dep_tscore
@@ -45,16 +52,19 @@ params:
 
   # k-prototypes search grid
   k_grid: [2,3,4,5,6,7,8]
-  nstart: 8
+  nstart: 25
 
   # Lambda handling
   # - "estimate": lambdaest() when mixed-type; else lambda irrelevant
   # - "fixed": use lambda_fixed
-  lambda_mode: "estimate"
+  # - "anchor": use the anchor solution's lambda (matches an MVFS selected with lambda held at the anchor value)
+  lambda_mode: "anchor"
   lambda_fixed: 2.5
 
   # Stability bootstrap
-  boot_B: 250
+  boot_B: 50             # bootstrap refits for k values other than k_opt (stability only breaks silhouette ties there)
+  boot_B_kopt: 1000      # full bootstrap for the selected k, matching the primary solution's stability analysis
+  k_opt: 2
   boot_seed: 123
 
   # UMAP settings
@@ -102,20 +112,26 @@ if (is.null(params$repo) || is.na(params$repo) || !nzchar(params$repo)) {
 repo <- normalizePath(params$repo, winslash = "/", mustWork = TRUE)
 
 #6.1.2 Allow explicit overrides, otherwise build from repo + rel paths
-risk_path <- if (!is.null(params$risk_data_path) && nzchar(params$risk_data_path)) {
-  params$risk_data_path
+#6.1.2.0 Exact name matching ([[ ]]) so an undeclared override can never partially match another param
+#        (params$out_dir would silently return params$out_dir_rel)
+risk_path <- if (!is.null(params[["risk_data_path"]]) && nzchar(params[["risk_data_path"]])) {
+  params[["risk_data_path"]]
 } else {
   file.path(repo, params$risk_data_rel)
 }
 
-out_dir <- if (!is.null(params$out_dir) && nzchar(params$out_dir)) {
-  params$out_dir
+out_dir <- if (!is.null(params[["out_dir"]]) && nzchar(params[["out_dir"]])) {
+  params[["out_dir"]]
 } else {
-  file.path(repo, params$out_dir_rel)
+  file.path(repo, params$out_dir_rel, params$config)
 }
 
 #6.1.3 Re-assign into params-like locals for downstream consistency
 risk_path <- normalizePath(risk_path, winslash = "/", mustWork = TRUE)
+
+#6.1.2.1 Shared feature definitions (categorical features) and the exact closed-form silhouette
+source(file.path(repo, "scripts", "main_analysis", "1_clustering", "cluster_configs.R"))
+source(file.path(repo, "scripts", "main_analysis", "1_clustering", "silhouette_helpers.R"))
 out_dir <- normalizePath(out_dir,   winslash = "/", mustWork = FALSE)
 
 #6.1.4 Output directories
@@ -156,9 +172,20 @@ if (!file.exists(risk_path)) stop(glue("Risk data CSV not found: {risk_path}"))
 risk_df_raw <- readr::read_csv(risk_path, show_col_types = FALSE)
 risk_dt_raw <- as.data.table(risk_df_raw)
 
-#6.2.2 Define feature sets
-mvfs_sets <- list(
-  mvfs7 = params$mvfs7_features)
+#6.2.2 Define feature sets: the MVFS selected by 5_parsimonious_feature_selection for this configuration
+mvfs_rds <- file.path(repo, "results", "main_analysis", "1_clustering", "5_parsimonious_feature_selection",
+                      params$config, "summary", "mvfs_selected_solutions.rds")
+if (!file.exists(mvfs_rds)) stop(glue("Selected MVFS solutions not found: {mvfs_rds}. Run 5_parsimonious_feature_selection first."))
+mvfs_sol <- readRDS(mvfs_rds)
+pick <- Filter(function(s) identical(s$search, params$mvfs_search) && identical(s$lambda_mode, params$mvfs_lambda_mode), mvfs_sol)
+if (length(pick) != 1) stop(glue("Expected one selected MVFS for search={params$mvfs_search}, lambda_mode={params$mvfs_lambda_mode}; found {length(pick)}"))
+mvfs_sets <- list(mvfs = pick[[1]]$features)
+#6.2.2.1 Anchor solution for this configuration: its lambda (lambda_mode = "anchor") and prototypes (warm start at k_opt)
+anchor_rds <- file.path(repo, "data", "data_processed", "kproto_results", sprintf("kproto_%s_z_score.rds", params$config))
+anchor_list <- readRDS(anchor_rds)
+if (!identical(attr(anchor_list, "fingerprint")$config, params$config)) stop("Anchor fingerprint does not match config ", params$config)
+kp_anchor <- anchor_list[[paste0("k", params$k_opt)]]
+cat(glue("Selected MVFS ({params$mvfs_search}, {params$mvfs_lambda_mode}; n = {length(mvfs_sets$mvfs)}): {paste(mvfs_sets$mvfs, collapse = ', ')}\n"))
 
 #6.2.3 Restrict to requested sets
 use_sets <- params$which_sets
@@ -192,10 +219,7 @@ cat(glue("Loaded N={nrow(risk_dt_raw)} rows. ID col = {ifelse(is.null(id_col),'(
 force_known_categoricals <- function(df) {
   df <- as.data.frame(df)
 
-  known_cat <- intersect(
-    c("family_history_depression", "family_history_mania", "bullying"),
-    names(df)
-  )
+  known_cat <- intersect(feats_categorical, names(df))  # shared definition from cluster_configs.R (all binary features)
 
   for (nm in known_cat) {
     df[[nm]] <- factor(df[[nm]])
@@ -281,6 +305,9 @@ prep_for_kproto <- function(df) {
 
 #6.3.5 Lambda rule
 lambda_safe <- function(X_orig, lambda_mode, lambda_fixed = 2.5) {
+  if (identical(lambda_mode, "anchor")) {
+    return(list(lambda = as.numeric(kp_anchor$lambda), reason = "anchor"))
+  }
   if (identical(lambda_mode, "fixed")) {
     return(list(lambda = as.numeric(lambda_fixed), reason = "fixed"))
   }
@@ -314,10 +341,11 @@ extract_validation_index <- function(x) {
 }
 
 silhouette_validation_kproto <- function(kp, type = "huang") {
-  out <- tryCatch(
-    clustMixType::validation_kproto(method = "silhouette", object = kp, type = type),
-    error = function(e) NA)
-  extract_validation_index(out)
+  
+  #6.3.7.1 Exact closed form of kproto2silhouette()/validation_kproto(method = "silhouette") from silhouette_helpers.R:
+  #        identical values, without building the n x n distance matrix (function name kept so call sites are unchanged)
+  if (!identical(type, "huang")) stop("closed-form silhouette implemented for type = 'huang' only")
+  tryCatch(mean(silhouette_exact_huang(kp)[, "sil_width"], na.rm = TRUE), error = function(e) NA_real_)
 }
 
 #6.3.8 UMAP design matrix for mixed data (one-hot factors + numeric)
@@ -395,6 +423,23 @@ run_one_set <- function(set_name, feats) {
       nstart = as.integer(params$nstart),
       verbose = FALSE)
 
+    #6.4.5.1.1 At k_opt, one additional start initialized at the anchor's prototypes (restricted to these features); the
+    #          lowest-objective solution is kept, so the anchor's partition is a candidate but is never forced
+    if (k == params$k_opt) {
+      ctr <- as.data.frame(kp_anchor$centers)
+      init <- data.frame(row.names = seq_len(nrow(ctr)))
+      for (v in names(X_fit)) {
+        init[[v]] <- if (v %in% names(ctr)) {
+          if (is.factor(X_fit[[v]])) factor(as.character(ctr[[v]]), levels = levels(X_fit[[v]])) else as.numeric(ctr[[v]])
+        } else if (is.factor(X_fit[[v]])) factor(rep(levels(X_fit[[v]])[1], nrow(ctr)), levels = levels(X_fit[[v]])) else rep(0, nrow(ctr))
+      }
+      kp_w <- tryCatch(clustMixType::kproto(x = X_fit, k = init, lambda = lam_info$lambda, verbose = FALSE), error = function(e) NULL)
+      if (!is.null(kp_w) && length(kp_w$size) == k && kp_w$tot.withinss < kp$tot.withinss) {
+        kp <- kp_w
+        cat(glue("k={k}: anchor-prototype start had the lowest objective and was kept\n"))
+      }
+    }
+
     lbl <- kp$cluster
     k_obs <- length(unique(lbl))
     min_n <- min(tabulate(lbl))
@@ -416,13 +461,16 @@ run_one_set <- function(set_name, feats) {
         object  = kp_stab,
         method  = c("rand", "jaccard"),
         nstart  = as.integer(params$nstart),
+        lambda  = as.numeric(lam_info$lambda),   # held at the fitted lambda; stability_kproto() otherwise re-estimates it per resample
         verbose = FALSE
       )
     
+      #6.4.5.3.0 Full bootstrap for the selected k, fewer refits for the other k values being compared
+      B_k <- if (k == params$k_opt) params$boot_B_kopt else params$boot_B
       if ("B" %in% stab_formals) {
-        stab_args$B <- as.integer(params$boot_B)
+        stab_args$B <- as.integer(B_k)
       } else if ("nboot" %in% stab_formals) {
-        stab_args$nboot <- as.integer(params$boot_B)
+        stab_args$nboot <- as.integer(B_k)
       }
     
       stab_raw <- tryCatch(

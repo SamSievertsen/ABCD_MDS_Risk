@@ -163,9 +163,24 @@ for (oc in unique(per_person$outcome)) {
   persist_desc[[paste(oc, "S")]] <- prop_by_cluster(dS, "Sensitivity: >= 2 follow-ups (baseline-negative)") %>% dplyr::mutate(outcome = oc, .before = 1)
 }
 persist_tbl <- dplyr::bind_rows(persist_rows); persist_desc_tbl <- dplyr::bind_rows(persist_desc)
+
+#3.3 Persistent relative to cumulative BSD: of youth who ever endorsed the outcome, how many endorsed it at two or more assessments
+cum_tbl <- dplyr::bind_rows(
+  per_person %>% dplyr::filter(n_assessed >= 2) %>%
+    dplyr::mutate(definition = "A: all assessments (baseline included)", ever = n_pos >= 1, persistent = n_pos >= 2),
+  per_person %>% dplyr::filter(baseline_status == 0, n_assessed_fu >= 2) %>%
+    dplyr::mutate(definition = "Sensitivity: follow-ups only (baseline-negative)", ever = n_pos_fu >= 1, persistent = n_pos_fu >= 2)) %>%
+  dplyr::group_by(outcome, definition, cluster) %>%
+  dplyr::summarise(n_eligible = dplyr::n(), n_cumulative = sum(ever), pct_cumulative = 100 * mean(ever),
+                   n_persistent = sum(persistent), pct_persistent_of_eligible = 100 * mean(persistent),
+                   pct_persistent_of_cumulative = ifelse(sum(ever) > 0, 100 * sum(persistent) / sum(ever), NA_real_), .groups = "drop")
+readr::write_csv(cum_tbl, file.path(out_dir, "persistence_relative_to_cumulative.csv"))
 readr::write_csv(persist_tbl, file.path(out_dir, "persistence_cluster_ORs.csv"))
 readr::write_csv(persist_desc_tbl, file.path(out_dir, "persistence_by_cluster.csv"))
 
+cum_tbl %>%
+  kable(digits = 1, caption = "Persistent relative to cumulative BSD by cluster: youth who ever endorsed the outcome, and how many of them endorsed it at two or more assessments") %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), font_size = 11)
 persist_desc_tbl %>%
   kable(digits = 1, caption = "Persistent BSD by cluster: n eligible, persistent cases, and % persistent") %>%
   kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), full_width = FALSE)

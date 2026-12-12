@@ -8,25 +8,24 @@ output:
     number_sections: false
     df_print: paged
 params:
+  config: "fallback_emo_ace"   # clustering configuration whose solution is the anchor (inputs/outputs namespaced by it)
+  scaling: "z_score"
   mode: "auto"                 # "auto" | "step" | "aggregate"
                                # "auto": run step-level if SLURM_ARRAY_TASK_ID set, else aggregate
   search: "forward"            # "forward" | "backward" | "domain"
   step_index: !r NULL          # integer step to run (meaning depends on search)
   k_opt: 2                     # fixed k to match anchor solution
-  nstart: 8                    # multi-start control (kproto retains best objective)
+  nstart: 25                   # multi-start control (kproto retains best objective); 25 reaches the best solution ~99% of the time per the k = 2 landscape analysis
   lambda_mode: "estimate"      # "estimate" | "anchor_fixed"
   lambda_sensitivity: true     # if TRUE, compare aggregate summaries across lambda modes (if both traces exist)
-  boot_B: 1000                 # bootstrap reps per candidate set
+  boot_B: 200                  # bootstrap reps per candidate set (screening against the 0.80 Jaccard target; SE of the mean ~0.01)
   boot_seed: 123               # base seed for bootstrap RNG
   ari_target: 0.80
   jaccard_target: 0.80
-  silhouette_method: "validation_kproto"
+  silhouette_method: "closed_form"  # exact closed form of kproto2silhouette() (verified identical to machine precision; see silhouette_helpers.R)
   silhouette_type: "huang"               
   risk_signature_feats:        # used to define "higher-risk" anchor cluster + directionality checks
-    - mh_p_cbcl__dsm__dep_tscore
-    - mh_p_cbcl__synd__aggr_tscore
-    - mh_p_cbcl__synd__attn_tscore
-    - mh_p_cbcl__dsm__anx_tscore
+    - cbcl_dp_raw_sum
     - mh_p_gbi_sum
     - sds_total
 ---
@@ -40,7 +39,7 @@ knitr::opts_chunk$set(cache = FALSE, message = TRUE, warning = TRUE, results = "
 
 ## Overview & Plan
 
-This script implements step 5 of the clustering pipeline: identifying a Minimally Viable Feature Set (MVFS) that preserves the anchor (i.e., 17-feature) k-prototypes partition while remaining stable
+This script implements step 5 of the clustering pipeline: identifying a Minimally Viable Feature Set (MVFS) that preserves the anchor (i.e., full-feature) k-prototypes partition while remaining stable
 
 Core outputs:
 
@@ -84,21 +83,27 @@ library(jsonlite)
 library(ggplot2)
 })
 
-#1.2 Define canonical project I/O paths
+#1.2 Define canonical project I/O paths, namespaced by configuration
+#    (the aggregate step pools every step-level file it finds, so traces from another feature set must never share these folders)
+mvfs_root <- here("results", "main_analysis", "1_clustering", "5_parsimonious_feature_selection", params$config)
 paths <- list(
   
 #1.2.1 Anchor clustering object
-kproto_rds = here("data", "data_processed", "kproto_results", "kproto_z_score.rds"),
+kproto_rds = here("data", "data_processed", "kproto_results", sprintf("kproto_%s_%s.rds", params$config, params$scaling)),
 
-#1.2.2 Feature importance outputs computed in feature importance analysis script
-fi_sum_dir = here("results", "main_analysis", "1_clustering", "4_feature_importance", "summary"),
+#1.2.2 Feature importance outputs computed in feature importance analysis script (same configuration)
+fi_sum_dir = here("results", "main_analysis", "1_clustering", "4_feature_importance", params$config, "summary"),
 
 #1.2.3 Outputs for this script
-out_dir = here("results", "main_analysis", "1_clustering", "5_parsimonious_feature_selection"),
-step_dir = here("results", "main_analysis", "1_clustering", "5_parsimonious_feature_selection", "step_level"),
-sum_dir = here("results", "main_analysis", "1_clustering", "5_parsimonious_feature_selection", "summary"),
-fig_dir = here("results", "main_analysis", "1_clustering", "5_parsimonious_feature_selection", "figures")
+out_dir = mvfs_root,
+step_dir = file.path(mvfs_root, "step_level"),
+sum_dir = file.path(mvfs_root, "summary"),
+fig_dir = file.path(mvfs_root, "figures")
 )
+
+#1.2.4 Shared feature definitions (domains, categorical features) and the exact closed-form silhouette
+source(here("scripts", "main_analysis", "1_clustering", "cluster_configs.R"))
+source(here("scripts", "main_analysis", "1_clustering", "silhouette_helpers.R"))
 
 dir.create(paths$out_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(paths$step_dir, showWarnings = FALSE, recursive = TRUE)
@@ -124,6 +129,10 @@ kp_path <- paths$kproto_rds
 if (!file.exists(kp_path))
   stop(glue("Anchor kproto RDS not found: {kp_path}"))
 kp_any <- readRDS(kp_path)
+
+#2.1.1 Confirm the cached fits belong to this configuration (fingerprint written by 2_risk_group_k_calculation.Rmd)
+fp <- attr(kp_any, "fingerprint")
+if (is.null(fp) || !identical(fp$config, params$config)) stop("kproto cache fingerprint does not match config ", params$config)
 
 #2.2 Helper: locate the desired kproto object
 pick_kproto <- function(obj, k_target) {
@@ -319,11 +328,11 @@ rank_tab <- rank_tab |>
   mutate(rank_final_priority = match(feature, final_order)) |>
   arrange(rank_final_priority)
 
-#3.6 Write priority list table
+#3.6 Write priority list table on every aggregate run, so it always reflects the ordering computed from the current
+#    feature-importance summaries (step tasks recompute the ordering in memory but do not write it, to avoid concurrent writes)
 prio_path <- file.path(paths$sum_dir, "mvfs_feature_priority_table.csv")
-if (params$mode %in% c("aggregate", "auto")) {
-  if (!file.exists(prio_path)) write_csv2(rank_tab, prio_path)
-}
+is_step_task <- !is.null(params$step_index) || (params$mode %in% c("auto", "step") && nzchar(Sys.getenv("SLURM_ARRAY_TASK_ID")))
+if (params$mode %in% c("aggregate", "auto") && !is_step_task) write_csv2(rank_tab, prio_path)
 
 #3.7 Convenience vector for downstream
 priority_features <- rank_tab$feature
@@ -382,7 +391,8 @@ fit_kproto_best <- function(X_df,
                             k,
                             lambda,
                             nstart = 8L,
-                            seed = NULL) {
+                            seed = NULL,
+                            init_centers = NULL) {
   if (!is.null(seed))
     set.seed(seed)
   kp <- clustMixType::kproto(
@@ -391,7 +401,36 @@ fit_kproto_best <- function(X_df,
     lambda = lambda,
     nstart = as.integer(nstart),
     verbose = FALSE)
-  list(model = kp, obj = kproto_objective(kp))
+  
+  #4.x.1 Optional warm start: one additional start initialized at the anchor's prototypes (restricted to these features);
+  #      the lowest-objective solution is kept, so the anchor's partition is always a candidate but is never forced
+  #      (a different partition still wins if it fits this feature subset better)
+  warm_used <- FALSE
+  if (!is.null(init_centers)) {
+    kp_w <- tryCatch(clustMixType::kproto(x = X_df, k = init_centers, lambda = lambda, verbose = FALSE),
+                     error = function(e) NULL)
+    if (!is.null(kp_w) && length(kp_w$size) == k && kproto_objective(kp_w) < kproto_objective(kp)) {
+      kp <- kp_w
+      warm_used <- TRUE
+    }
+  }
+  list(model = kp, obj = kproto_objective(kp), warm_used = warm_used)
+}
+
+#4.x.2 Anchor prototypes restricted to a candidate's columns (including any constant dummy columns added for single-type sets)
+anchor_init_centers <- function(X_fit) {
+  ctr <- as.data.frame(kp0$centers)
+  out <- data.frame(row.names = seq_len(nrow(ctr)))
+  for (v in names(X_fit)) {
+    if (v %in% names(ctr)) {
+      out[[v]] <- if (is.factor(X_fit[[v]])) factor(as.character(ctr[[v]]), levels = levels(X_fit[[v]])) else as.numeric(ctr[[v]])
+    } else if (is.factor(X_fit[[v]])) {
+      out[[v]] <- factor(rep(levels(X_fit[[v]])[1], nrow(ctr)), levels = levels(X_fit[[v]]))
+    } else {
+      out[[v]] <- rep(0, nrow(ctr))
+    }
+  }
+  out
 }
 
 #4.5 Hungarian mapping between two partitions: map labels in 'from' -> 'to' (max overlap)
@@ -499,12 +538,13 @@ extract_validation_index <- function(x) {
   NA_real_
 }
 
-#4.10 Silhouette via clustMixType::validation_kproto() on a fitted kproto object
+#4.10 Mean silhouette of a fitted kproto object
+#     Uses the exact closed form of kproto2silhouette()/validation_kproto(method = "silhouette") from silhouette_helpers.R:
+#     identical values (verified to ~1e-15, including dummy-padded single-type sets), but seconds and ~0.1 GB per call rather
+#     than minutes and ~25 GB, since no n x n distance matrix is built. The function name is kept so call sites are unchanged
 silhouette_validation_kproto <- function(kp, type = "huang") {
-  out <- tryCatch(
-    clustMixType::validation_kproto(method = "silhouette", object = kp, type = type),
-    error = function(e) NA)
-  extract_validation_index(out)
+  if (!identical(type, "huang")) stop("closed-form silhouette implemented for type = 'huang' only")
+  tryCatch(mean(silhouette_exact_huang(kp)[, "sil_width"], na.rm = TRUE), error = function(e) NA_real_)
 }
 
 #4.11 Bootstrap stability (clusterwise Jaccard) for a candidate set
@@ -699,34 +739,21 @@ lambda_safe <- function(X_orig, lambda_mode, lambda_anchor) {
 
 ```{r candidate feature set, echo = FALSE, warning = FALSE}
 
-#5.1 Domain map (Sensitivity 3): pre-specified domains
-domain_map <- tibble::tribble(
-~feature, ~domain,
+#5.1 Domain map (Sensitivity 3): pre-specified domains, built from the shared definitions in cluster_configs.R so it always
+#    matches the anchor's features. The CBCL block and BIS/BAS reward and punishment sensitivity are clinical/prodromal;
+#    the ACE and abuse block is environmental
+domain_map <- dplyr::bind_rows(
+  tibble::tibble(feature = c(feats_cbcl_dpsum, feats_cbcl3raw, feats_clinical, feats_reward), domain = "clinical_prodromal"),
+  tibble::tibble(feature = feats_familial, domain = "familial"),
+  tibble::tibble(feature = c(feats_environmental, feats_ace_abusesplit, feats_ace_emo_in_composite), domain = "environmental"),
+  tibble::tibble(feature = feats_neurocognitive, domain = "neurocognitive")) %>%
+  dplyr::distinct() %>%
+  dplyr::filter(feature %in% features_all)
 
-#5.1.1 Clinical/prodromal
-"mh_p_cbcl__synd__aggr_tscore", "clinical_prodromal",
-"mh_p_cbcl__dsm__anx_tscore", "clinical_prodromal",
-"mh_p_cbcl__synd__attn_tscore", "clinical_prodromal",
-"mh_p_cbcl__dsm__dep_tscore", "clinical_prodromal",
-"mh_p_gbi_sum", "clinical_prodromal",
-"mh_y_upps__nurg_sum", "clinical_prodromal",
-"mh_y_upps__purg_sum", "clinical_prodromal",
-"sds_total", "clinical_prodromal",
-
-#5.1.2 Environmental
-"ACE_index_sum_score", "environmental",
-"bullying", "environmental",
-"le_l_coi__addr1__coi__total__national_zscore", "environmental",
-"fc_p_nsc__ns_mean", "environmental",
-
-#5.1.3 Familial
-"family_history_depression", "familial",
-"family_history_mania", "familial",
-
-#5.1.4 Neurocognitive
-"nc_y_nihtb__flnkr__uncor_score", "neurocognitive",
-"nc_y_nihtb__lswmt__uncor_score", "neurocognitive",
-"nc_y_nihtb__pttcp__uncor_score", "neurocognitive")
+#5.1.1 Every anchor feature must belong to exactly one domain
+unmapped <- setdiff(features_all, domain_map$feature)
+if (length(unmapped) > 0) stop("Anchor features missing from the domain map: ", paste(unmapped, collapse = ", "))
+stopifnot(!anyDuplicated(domain_map$feature))
 
 #5.2 Helper: build the feature set S for a given step
 build_feature_set <- function(search,
@@ -816,7 +843,8 @@ run_step <- function(step_idx,
                        k = params$k_opt,
                        lambda = lambda_S,
                        nstart = params$nstart,
-                       seed = 1000 + step_idx)
+                       seed = 1000 + step_idx,
+                       init_centers = anchor_init_centers(X_S_fit))
   kpS <- fit$model
   obj <- fit$obj
   
@@ -851,6 +879,7 @@ run_step <- function(step_idx,
       full_direction_n_eval = NA_integer_,
       lambda_reason = lambda_reason,
       added_dummy = added_dummy,
+      warm_start_used = fit$warm_used,
       k_observed = k_observed,
       min_cluster_n = min_cluster_n,
       fail_reason = "collapsed_solution")
@@ -915,6 +944,7 @@ run_step <- function(step_idx,
     full_direction_n_eval = full_chk$n_eval,
     lambda_reason = lambda_reason,
     added_dummy = added_dummy,
+    warm_start_used = fit$warm_used,   # TRUE when the anchor-prototype start beat every random start
     k_observed = k_observed,
     min_cluster_n = min_cluster_n)
   
@@ -979,6 +1009,21 @@ if (params$mode %in% c("auto", "aggregate")) {
     bind_rows() |>
     arrange(search, lambda_mode, n_features)
   
+  #7.3.1.1 Every pooled step file must contain the feature set the current priority order assigns to that step; a step file left
+  #        over from a run made before the feature-importance summaries changed would otherwise be pooled silently. Sets are
+  #        compared unordered, since k-prototypes results do not depend on column order. Stops with the steps to rerun
+  set_key <- function(s) paste(sort(s), collapse = ";")
+  stale_steps <- mvfs_df |>
+    dplyr::mutate(
+      observed = purrr::map_chr(features, ~ set_key(strsplit(.x, ";", fixed = TRUE)[[1]])),
+      expected = purrr::map2_chr(search, step_idx, ~ set_key(intersect(build_feature_set(.x, .y, priority_features, domain_map), features_all)))) |>
+    dplyr::filter(observed != expected)
+  if (nrow(stale_steps) > 0) {
+    stop("Step files built from a different priority order; rerun these steps, then aggregate again:\n",
+         paste(glue("  search = {stale_steps$search}, lambda_mode = {stale_steps$lambda_mode}, step_index = {stale_steps$step_idx} (|S| = {stale_steps$n_features})"),
+               collapse = "\n"))
+  }
+
   write_csv2(mvfs_df, file.path(paths$sum_dir, "mvfs_trace_all.csv"))
   
   #7.3.2 Identify MVFS for each trace (first n_features meeting ARI + Jaccard targets)
@@ -1022,7 +1067,8 @@ if (params$mode %in% c("auto", "aggregate")) {
             k      = params$k_opt,
             lambda = lam_info$lambda,
             nstart = params$nstart,
-            seed   = 9000 + mvfs_n
+            seed   = 9000 + mvfs_n,
+            init_centers = anchor_init_centers(prep$x)
           )$model
   
           # Labels + mapping to anchor labels (for interpretability)
@@ -1141,7 +1187,7 @@ log <- list(
   boot_seed = params$boot_seed,
   ari_target = params$ari_target,
   jaccard_target = params$jaccard_target,
-  container = "abcd-mds-risk-r_0.1.7.sif")
+  container = "abcd-mds-risk-r_0.1.9.sif")
 
 writeLines(jsonlite::toJSON(log, pretty = TRUE), con = file.path(paths$sum_dir, "run_log.json"))
 

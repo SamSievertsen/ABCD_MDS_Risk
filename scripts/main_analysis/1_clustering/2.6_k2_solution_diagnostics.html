@@ -11,7 +11,7 @@
 
 <meta name="author" content="Sam A. Sievertsen" />
 
-<meta name="date" content="2026-09-30" />
+<meta name="date" content="2026-10-05" />
 
 <title>k = 2 Solution Diagnostics Across Revision Configurations</title>
 
@@ -582,7 +582,7 @@ pre code {
 
 <h1 class="title toc-ignore">k = 2 Solution Diagnostics Across Revision Configurations</h1>
 <h4 class="author">Sam A. Sievertsen</h4>
-<h4 class="date">2026-09-30</h4>
+<h4 class="date">2026-10-05</h4>
 
 </div>
 
@@ -2329,6 +2329,169 @@ NA
 <li><strong>Negative widths:</strong> across solutions, 100% to 100% of negative-width participants are correctly assigned by the k-prototypes criterion</li>
 <li><strong>Published anchor:</strong> higher-risk mean width = 0.026, 48% negative</li>
 </ul>
+</div>
+<div id="density-preserving-embedding-of-the-primary-solution" class="section level2">
+<h2>6. Density-Preserving Embedding of the Primary Solution</h2>
+<p>Two-dimensional embeddings of the primary configuration’s <em>k</em> = 2 solution, for the cluster-heterogeneity figure built by the results compiler. Each participant is represented so that Euclidean distance reproduces the Huang distance used by k-prototypes exactly: numeric features as clustered (z-scored), and each categorical level one-hot coded and scaled by √(λ/2), so that a categorical mismatch contributes exactly λ. A density-preserving embedding (<code>uwot</code>, <code>dens_scale = 1</code>, an approximation to densMAP) is compared with a standard UMAP embedding. Density preservation is evaluated with densMAP’s own criterion: the Spearman correlation between each participant’s log local radius (mean distance to its 30 nearest neighbors) in the original space and in the embedding. Coordinates, silhouette widths, and diagnostics are saved for the compiler; no figures are produced here.</p>
+<pre class="r"><code>## Density-preserving embedding of the primary solution ##
+
+#1. Lambda-weighted representation whose squared Euclidean distance equals the Huang distance
+kp_e &lt;- fits[[primary_config]]; lab_e &lt;- labels[[primary_config]]
+x_e &lt;- kp_e$data; lambda_e &lt;- kp_e$lambda
+stopifnot(length(lambda_e) == 1)
+num_e &lt;- vapply(x_e, is.numeric, logical(1))
+X_num &lt;- as.matrix(x_e[, num_e, drop = FALSE])
+X_cat &lt;- do.call(cbind, lapply(names(x_e)[!num_e], function(v) stats::model.matrix(~ x_e[[v]] - 1) * sqrt(lambda_e / 2)))
+X_e &lt;- cbind(X_num, X_cat)
+
+#1.1 Verify the equivalence on random pairs of participants before embedding
+set.seed(2026)
+pairs &lt;- matrix(sample(nrow(x_e), 4000, replace = TRUE), ncol = 2)
+huang &lt;- function(i, j) {
+  sum((X_num[i, ] - X_num[j, ])^2) + lambda_e * sum(vapply(names(x_e)[!num_e], function(v) x_e[[v]][i] != x_e[[v]][j], logical(1)))
+}
+max_err &lt;- max(abs(rowSums((X_e[pairs[, 1], ] - X_e[pairs[, 2], ])^2) - mapply(huang, pairs[, 1], pairs[, 2])))
+stopifnot(max_err &lt; 1e-8)
+cat(sprintf(&quot;Representation check: max |squared Euclidean - Huang| over 2,000 random pairs = %.1e (lambda = %.3f)\n&quot;, max_err, lambda_e))</code></pre>
+<pre><code>Representation check: max |squared Euclidean - Huang| over 2,000 random pairs = 2.8e-14 (lambda = 6.173)</code></pre>
+<pre class="r"><code>#2. Embeddings: standard UMAP and the density-preserving approximation, single-threaded with a fixed seed for reproducibility
+k_nn &lt;- 30
+embed &lt;- function(dens) {
+  uwot::umap(X_e, n_neighbors = k_nn, n_components = 2, min_dist = 0.1, n_epochs = 500, dens_scale = dens,
+             seed = 2026, n_threads = 1, n_sgd_threads = 0, ret_nn = TRUE, verbose = FALSE)
+}
+emb_std &lt;- embed(NULL)
+emb_dens &lt;- embed(1)
+
+#3. Local radius: mean distance to the k nearest neighbors (self excluded)
+r_input &lt;- rowSums(emb_std$nn$euclidean$dist[, -1, drop = FALSE]) / (k_nn - 1)
+knn_radius_2d &lt;- function(Y, k) {
+  out &lt;- numeric(nrow(Y))
+  for (s in seq(1, nrow(Y), by = 500)) {
+    idx &lt;- s:min(nrow(Y), s + 499)
+    D &lt;- sqrt(outer(Y[idx, 1], Y[, 1], &quot;-&quot;)^2 + outer(Y[idx, 2], Y[, 2], &quot;-&quot;)^2)
+    out[idx] &lt;- apply(D, 1, function(d) sum(sort.int(d, partial = k)[seq_len(k)]) / (k - 1))  # k smallest include self (0)
+  }
+  out
+}
+r_std &lt;- knn_radius_2d(emb_std$embedding, k_nn)
+r_dens &lt;- knn_radius_2d(emb_dens$embedding, k_nn)
+
+#4. Density preservation (densMAP criterion) and per-group summaries
+dens_diag &lt;- tibble(
+  embedding = c(&quot;Standard UMAP&quot;, &quot;Density-preserving (dens_scale = 1)&quot;),
+  spearman_log_radius = c(stats::cor(log(r_input), log(r_std), method = &quot;spearman&quot;),
+                          stats::cor(log(r_input), log(r_dens), method = &quot;spearman&quot;)))
+dens_diag %&gt;%
+  kable(caption = &quot;Density preservation: Spearman correlation of log local radius, original space vs embedding (higher = better preserved)&quot;, digits = 3) %&gt;%
+  kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;, &quot;responsive&quot;), full_width = FALSE)</code></pre>
+<table class="table table-striped table-hover table-condensed table-responsive" style="width: auto !important; margin-left: auto; margin-right: auto;">
+<caption>
+Density preservation: Spearman correlation of log local radius, original space vs embedding (higher = better preserved)
+</caption>
+<thead>
+<tr>
+<th style="text-align:left;">
+embedding
+</th>
+<th style="text-align:right;">
+spearman_log_radius
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Standard UMAP
+</td>
+<td style="text-align:right;">
+0.145
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Density-preserving (dens_scale = 1)
+</td>
+<td style="text-align:right;">
+0.785
+</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>emb_out &lt;- tibble(
+  participant_id = rownames(x_e), risk_group = lab_e$risk_group[match(rownames(x_e), lab_e$participant_id)],
+  sil_width = sils[[primary_config]][, &quot;sil_width&quot;], log_radius_input = log(r_input),
+  umap_1 = emb_std$embedding[, 1], umap_2 = emb_std$embedding[, 2],
+  dens_1 = emb_dens$embedding[, 1], dens_2 = emb_dens$embedding[, 2])
+emb_out %&gt;%
+  group_by(risk_group) %&gt;%
+  summarise(n = n(), mean_silhouette = mean(sil_width), pct_negative = 100 * mean(sil_width &lt; 0),
+            median_log_radius_input = median(log_radius_input), .groups = &quot;drop&quot;) %&gt;%
+  kable(caption = &quot;Primary solution by risk group: silhouette and local radius in the original space&quot;, digits = 3) %&gt;%
+  kable_styling(bootstrap_options = c(&quot;striped&quot;, &quot;hover&quot;, &quot;condensed&quot;, &quot;responsive&quot;), full_width = FALSE)</code></pre>
+<table class="table table-striped table-hover table-condensed table-responsive" style="width: auto !important; margin-left: auto; margin-right: auto;">
+<caption>
+Primary solution by risk group: silhouette and local radius in the original space
+</caption>
+<thead>
+<tr>
+<th style="text-align:left;">
+risk_group
+</th>
+<th style="text-align:right;">
+n
+</th>
+<th style="text-align:right;">
+mean_silhouette
+</th>
+<th style="text-align:right;">
+pct_negative
+</th>
+<th style="text-align:right;">
+median_log_radius_input
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+Higher-risk
+</td>
+<td style="text-align:right;">
+2071
+</td>
+<td style="text-align:right;">
+-0.022
+</td>
+<td style="text-align:right;">
+58.764
+</td>
+<td style="text-align:right;">
+1.325
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Lower-risk
+</td>
+<td style="text-align:right;">
+6969
+</td>
+<td style="text-align:right;">
+0.418
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+<td style="text-align:right;">
+0.938
+</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>#5. Save for the results compiler
+write.csv(emb_out, file.path(diag_dir, sprintf(&quot;k2_embedding_%s.csv&quot;, primary_config)), row.names = FALSE)
+write.csv(dens_diag, file.path(diag_dir, sprintf(&quot;k2_embedding_density_check_%s.csv&quot;, primary_config)), row.names = FALSE)</code></pre>
 </div>
 
 

@@ -218,6 +218,7 @@ auc_fast <- function(y, p) {
   (sum(rank(p)[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 brier <- function(y, p) mean((y - p)^2)
+log_loss <- function(y, p) { p <- pmin(pmax(p, 1e-12), 1 - 1e-12); -mean(y * log(p) + (1 - y) * log(1 - p)) }
 
 #6.5.2 Out-of-fold predictions for one model (fit on k-1 folds, predict the held-out fold)
 oof_predict <- function(fml, d) {
@@ -230,11 +231,15 @@ oof_predict <- function(fml, d) {
   p
 }
 
-#6.5.3 Wald chi-square for a block of terms on the participant-clustered CR2 covariance
-cr2_wald <- function(fit, d, pattern) {
+#6.5.3 Wald chi-square for a block of terms on the participant-clustered CR2 covariance; returns NA when a tested
+#      coefficient shows quasi-separation (|log-OR| > 10, e.g., a rare binary with no events among the exposed), since the
+#      Wald statistic is then an artifact of a diverging coefficient
+cr2_wald <- function(fit, d, pattern, V_full = NULL) {
   idx <- grep(pattern, names(stats::coef(fit)))
   if (length(idx) == 0 || anyNA(stats::coef(fit)[idx])) return(c(chi_sq = NA, df = NA, p = NA))
-  V <- as.matrix(clubSandwich::vcovCR(fit, cluster = d$participant_id, type = "CR2"))[idx, idx, drop = FALSE]
+  if (any(abs(stats::coef(fit)[idx]) > 10)) return(c(chi_sq = NA, df = length(idx), p = NA))
+  if (is.null(V_full)) V_full <- as.matrix(clubSandwich::vcovCR(fit, cluster = d$participant_id, type = "CR2"))
+  V <- V_full[idx, idx, drop = FALSE]
   b <- stats::coef(fit)[idx]
   chi <- as.numeric(t(b) %*% solve(V) %*% b)
   c(chi_sq = chi, df = length(idx), p = stats::pchisq(chi, length(idx), lower.tail = FALSE))
@@ -288,7 +293,7 @@ frameworks <- list(
   `First onset (DTH)` = list(data = pp, covars = "sex + end_wave + age_base_c"),
   `Occurrence` = list(data = pan, covars = "sex + wave + baseline_status_bd + age_wave_gmc"))
 
-metric_rows <- list(); cmp_rows <- list()
+metric_rows <- list(); cmp_rows <- list(); es_rows <- list()
 for (fw in names(frameworks)) for (oc in params$outcomes) {
   d <- frameworks[[fw]]$data %>% dplyr::filter(outcome == oc) %>% droplevels() %>% as.data.frame()
   if (nrow(d) == 0 || sum(d$y) < 20) { cat(glue("\n\n**{fw}, {oc}:** skipped (fewer than 20 events)\n\n")); next }
@@ -305,27 +310,53 @@ for (fw in names(frameworks)) for (oc in params$outcomes) {
     metric_rows[[paste(fw, oc, m)]] <- tibble::tibble(
       framework = fw, outcome = oc, model = m, n_rows = nrow(d), events = sum(d$y),
       auc_oof = auc_fast(d$y, oof[[m]]), brier_oof = brier(d$y, oof[[m]]),
+      brier_skill_oof = 1 - brier(d$y, oof[[m]]) / brier(d$y, rep(mean(d$y), nrow(d))),  # improvement over predicting the base rate
+      log_loss_oof = log_loss(d$y, oof[[m]]),
       auc_in = auc_fast(d$y, stats::fitted(fits[[m]])), aic = stats::AIC(fits[[m]]),
       mcfadden_r2 = 1 - fits[[m]]$deviance / fits[[m]]$null.deviance)
+  }
+  
+  #6.6.1.1 Participant-clustered CR2 covariance per model, computed once and shared by the Wald tests and effect sizes
+  V_cache <- list()
+  get_V <- function(m) {
+    if (is.null(V_cache[[m]])) V_cache[[m]] <<- as.matrix(clubSandwich::vcovCR(fits[[m]], cluster = d$participant_id, type = "CR2"))
+    V_cache[[m]]
+  }
+  
+  #6.6.1.2 Effect sizes of the focal predictors within the nested models (each alone, then mutually adjusted)
+  for (m in intersect(c("M1", "M2", "M3", "M4", "M5"), names(model_terms))) {
+    terms_m <- ifelse(model_terms[[m]] == "cluster", "clusterC2", model_terms[[m]])
+    b <- stats::coef(fits[[m]])[terms_m]; se <- sqrt(diag(get_V(m)))[terms_m]
+    es_rows[[paste(fw, oc, m)]] <- tibble::tibble(
+      framework = fw, outcome = oc, model = m, term = dplyr::recode(terms_m, clusterC2 = "cluster (higher- vs lower-risk)"),
+      scale = ifelse(model_terms[[m]] %in% c("cluster", feats_categorical), "present vs absent", "per 1 SD"),
+      OR = exp(b), CI_lo = exp(b - 1.959964 * se), CI_hi = exp(b + 1.959964 * se), p = 2 * stats::pnorm(-abs(b / se)))
   }
   
   #6.6.2 Planned comparisons: out-of-fold AUC/Brier differences (bootstrap CIs) and CR2 Wald test for the added terms
   for (cmp in comparisons) {
     a <- cmp[1]; b <- cmp[2]
     ci <- boot_diff(d$y, oof[[a]], oof[[b]], d$participant_id, params$boot_B)
-    w <- cr2_wald(fits[[a]], d, added_pattern(a, b))
+    
+    #6.6.2.1 A Wald test of the added terms is valid only when the second model is nested in the first
+    nested <- all(model_terms[[b]] %in% model_terms[[a]])
+    w <- if (nested) cr2_wald(fits[[a]], d, added_pattern(a, b), V_full = get_V(a)) else c(chi_sq = NA, df = NA, p = NA)
+    w_note <- if (!nested) "not nested: Wald test not applicable" else if (is.na(w[["p"]])) "quasi-separation: Wald test not estimable" else ""
     cmp_rows[[paste(fw, oc, a, b)]] <- tibble::tibble(
       framework = fw, outcome = oc, comparison = paste(a, "vs", b),
       d_auc = auc_fast(d$y, oof[[a]]) - auc_fast(d$y, oof[[b]]), d_auc_lo = ci[[1]], d_auc_hi = ci[[2]],
       d_brier = brier(d$y, oof[[a]]) - brier(d$y, oof[[b]]), d_brier_lo = ci[[3]], d_brier_hi = ci[[4]],
-      wald_chi_sq = w[["chi_sq"]], wald_df = w[["df"]], wald_p = w[["p"]])
+      wald_chi_sq = w[["chi_sq"]], wald_df = w[["df"]], wald_p = w[["p"]], wald_note = w_note)
   }
 }
-metric_tbl <- dplyr::bind_rows(metric_rows); cmp_tbl <- dplyr::bind_rows(cmp_rows)
+metric_tbl <- dplyr::bind_rows(metric_rows); cmp_tbl <- dplyr::bind_rows(cmp_rows); es_tbl <- dplyr::bind_rows(es_rows)
+write_csv2(es_tbl, file.path(OUT_DIR, "tables", "utility_nested_model_effect_sizes.csv"))
 write_csv2(metric_tbl, file.path(OUT_DIR, "tables", "utility_model_metrics.csv"))
 write_csv2(cmp_tbl, file.path(OUT_DIR, "tables", "utility_model_comparisons.csv"))
 
-print(metric_tbl %>% kable(digits = 4, caption = "Model performance: out-of-fold AUC and Brier (family-grouped CV), in-sample AUC, AIC, McFadden R2") %>%
+print(metric_tbl %>% kable(digits = 4, caption = "Model performance: out-of-fold AUC, Brier, and Brier skill score (family-grouped CV), in-sample AUC, AIC, McFadden R2") %>%
+        kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), font_size = 11))
+print(es_tbl %>% kable(digits = 3, caption = "Effect sizes of the focal predictors within the nested models (CR2 by participant); binary predictors present vs absent, continuous per 1 SD") %>%
         kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), font_size = 11))
 print(cmp_tbl %>% kable(digits = 4, caption = "Planned comparisons: difference in out-of-fold AUC and Brier (first minus second; participant-bootstrap 95% CI) and CR2 Wald test of the added terms") %>%
         kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), font_size = 11))
@@ -349,6 +380,26 @@ feat_or <- tibble::tibble(feature = feats, b = stats::coef(f7)[feats], se = sqrt
 write_csv2(feat_or, file.path(OUT_DIR, "tables", "feature_standardized_ORs_onset_any_bsd.csv"))
 feat_or %>% kable(digits = 3, caption = "Mutually adjusted feature ORs for first onset of any BSD (CR2 by participant)") %>%
   kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), font_size = 11)
+
+#6.7.1 Each predictor alone (covariate-adjusted), for the cluster label and every feature, for onset and occurrence of any BSD,
+#      so the label's effect size can be compared directly with each feature's; binary predictors present vs absent,
+#      continuous per 1 SD (ORs are therefore comparable within, not across, the two scales)
+single_or <- purrr::map_dfr(names(frameworks), function(fw) {
+  d1 <- frameworks[[fw]]$data %>% dplyr::filter(outcome == "any_bsd") %>% droplevels() %>% as.data.frame()
+  purrr::map_dfr(c("cluster", feats), function(v) {
+    f1 <- suppressWarnings(stats::glm(stats::as.formula(paste("y ~", frameworks[[fw]]$covars, "+", v)), family = binomial(), data = d1))
+    term <- if (v == "cluster") "clusterC2" else v
+    b <- stats::coef(f1)[[term]]
+    se <- sqrt(diag(as.matrix(clubSandwich::vcovCR(f1, cluster = d1$participant_id, type = "CR2"))))[[term]]
+    tibble::tibble(framework = fw, predictor = ifelse(v == "cluster", "cluster (higher- vs lower-risk)", v),
+                   scale = ifelse(v %in% c("cluster", feats_categorical), "present vs absent", "per 1 SD"),
+                   OR = exp(b), CI_lo = exp(b - 1.959964 * se), CI_hi = exp(b + 1.959964 * se), p = 2 * stats::pnorm(-abs(b / se)))
+  })
+}) %>% dplyr::arrange(framework, scale, dplyr::desc(OR))
+write_csv2(single_or, file.path(OUT_DIR, "tables", "single_predictor_ORs_any_bsd.csv"))
+single_or %>% kable(digits = 3, caption = "Each predictor alone (covariate-adjusted), any BSD: cluster label versus every clustering feature (CR2 by participant)") %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"), font_size = 11)
+log_msg("6.7 Feature-level and single-predictor effect sizes complete")
 
 ```
 
@@ -420,7 +471,8 @@ takeaway_tbl <- cmp_tbl %>%
                   `M5 vs M0` = "Cluster label vs covariates alone",
                   `M7 vs M5` = "All features vs cluster label"),
                 `Delta AUC [95% CI]` = sprintf("%.3f [%.3f, %.3f]", d_auc, d_auc_lo, d_auc_hi),
-                `Wald p` = ifelse(wald_p < .001, "< .001", sprintf("%.3f", wald_p))) %>%
+                `Wald p` = dplyr::case_when(!is.na(wald_p) & wald_p < .001 ~ "< .001", !is.na(wald_p) ~ sprintf("%.3f", wald_p),
+                                            TRUE ~ paste0("n/a (", sub(":.*$", "", wald_note), ")"))) %>%
   dplyr::select(framework, outcome, question, `Delta AUC [95% CI]`, `Wald p`)
 write_csv2(takeaway_tbl, file.path(OUT_DIR, "tables", "utility_takeaway_table.csv"))
 takeaway_tbl %>%

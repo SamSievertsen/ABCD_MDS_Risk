@@ -2177,6 +2177,7 @@ preflight_dth &lt;- function(dat, outcomes = OUTCOMES) {
   invisible(pred_fixedwave_with_ci(fit0, dat0, ages = ages_pred_vec, wave_ref = params$wave_ref))
   invisible(hazard_by_wave_ci(fit0, dat0))
   invisible(cumrisk_by_wave_ci(fit0, dat0, B = 5))  # tiny B just to ensure code path works
+  invisible(cumrisk_std_ci(fit0, dat0, B = 5))       # standardized estimates path
   TRUE
 }
 
@@ -2794,7 +2795,118 @@ cumrisk_tables_all &lt;- dplyr::bind_rows(lapply(OUTCOMES, function(out) {
   dplyr::mutate(df, outcome = out, model = params$link_primary, .before = 1)
 }))
 
-#2.6.6 Cluster contrasts
+#2.6.5.1 Marginally standardized hazards, cumulative risk, and RD/RR (reported estimand; see 1.19.6)
+std_list &lt;- lapply(OUTCOMES, function(out) {
+  fit &lt;- fits_primary[[out]]
+  dat &lt;- bd_pp_model %&gt;% filter(outcome == out) %&gt;% droplevels() %&gt;% prep_dth_terms()
+  res &lt;- cumrisk_std_ci(fit, dat, B = 500)
+  list(by_wave = dplyr::mutate(res$by_wave, outcome = out, model = params$link_primary, .before = 1),
+       contrasts = dplyr::mutate(res$contrasts, outcome = out, .before = 1))
+})
+std_by_wave_all &lt;- dplyr::bind_rows(lapply(std_list, `[[`, &quot;by_wave&quot;))
+std_rdrr_all &lt;- dplyr::bind_rows(lapply(std_list, `[[`, &quot;contrasts&quot;))
+write_csv(std_by_wave_all, file.path(OUT_DIR, &quot;bd_dth_std_by_wave.csv&quot;))
+write_csv(std_rdrr_all, file.path(OUT_DIR, &quot;bd_dth_cumrisk_std_RD_RR_all.csv&quot;))
+print(knitr::kable(std_rdrr_all %&gt;% dplyr::filter(end_wave == &quot;ses-06A&quot;), digits = 3,
+                   caption = &quot;Year-6 standardized cumulative first-onset risk by cluster, RD and RR (C2 vs C1), 95% CR2 simulation intervals&quot;))</code></pre>
+<table style="width:100%;">
+<caption>Year-6 standardized cumulative first-onset risk by cluster, RD and RR (C2 vs C1), 95% CR2 simulation intervals</caption>
+<colgroup>
+<col width="9%"></col>
+<col width="8%"></col>
+<col width="9%"></col>
+<col width="9%"></col>
+<col width="5%"></col>
+<col width="5%"></col>
+<col width="5%"></col>
+<col width="5%"></col>
+<col width="5%"></col>
+<col width="5%"></col>
+<col width="3%"></col>
+<col width="13%"></col>
+<col width="11%"></col>
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">outcome</th>
+<th align="left">end_wave</th>
+<th align="right">cumrisk_C1</th>
+<th align="right">cumrisk_C2</th>
+<th align="right">RD</th>
+<th align="right">RD_lo</th>
+<th align="right">RD_hi</th>
+<th align="right">RR</th>
+<th align="right">RR_lo</th>
+<th align="right">RR_hi</th>
+<th align="right">B</th>
+<th align="right">n_participants</th>
+<th align="left">estimand</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">bipolar_I</td>
+<td align="left">ses-06A</td>
+<td align="right">0.025</td>
+<td align="right">0.058</td>
+<td align="right">0.033</td>
+<td align="right">0.020</td>
+<td align="right">0.048</td>
+<td align="right">2.298</td>
+<td align="right">1.712</td>
+<td align="right">2.969</td>
+<td align="right">500</td>
+<td align="right">8402</td>
+<td align="left">standardized</td>
+</tr>
+<tr class="even">
+<td align="left">bipolar_II</td>
+<td align="left">ses-06A</td>
+<td align="right">0.011</td>
+<td align="right">0.019</td>
+<td align="right">0.008</td>
+<td align="right">0.002</td>
+<td align="right">0.019</td>
+<td align="right">1.788</td>
+<td align="right">1.163</td>
+<td align="right">2.832</td>
+<td align="right">500</td>
+<td align="right">8402</td>
+<td align="left">standardized</td>
+</tr>
+<tr class="odd">
+<td align="left">bd_nos</td>
+<td align="left">ses-06A</td>
+<td align="right">0.025</td>
+<td align="right">0.062</td>
+<td align="right">0.037</td>
+<td align="right">0.024</td>
+<td align="right">0.053</td>
+<td align="right">2.444</td>
+<td align="right">1.867</td>
+<td align="right">3.249</td>
+<td align="right">500</td>
+<td align="right">8402</td>
+<td align="left">standardized</td>
+</tr>
+<tr class="even">
+<td align="left">any_bsd</td>
+<td align="left">ses-06A</td>
+<td align="right">0.058</td>
+<td align="right">0.118</td>
+<td align="right">0.060</td>
+<td align="right">0.043</td>
+<td align="right">0.081</td>
+<td align="right">2.051</td>
+<td align="right">1.718</td>
+<td align="right">2.442</td>
+<td align="right">500</td>
+<td align="right">8402</td>
+<td align="left">standardized</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>#2.6.6 Cluster contrasts
 emm_all &lt;- bind_rows(lapply(OUTCOMES, function(out) {
   fit &lt;- fits_primary[[out]]
   dat &lt;- bd_pp_model %&gt;% filter(outcome == out) %&gt;% droplevels() %&gt;% prep_dth_terms()
@@ -8313,6 +8425,426 @@ B
 </tr>
 </thead>
 <tbody>
+<tr>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+ses-02A
+</td>
+<td style="text-align:right;">
+0.012
+</td>
+<td style="text-align:right;">
+0.026
+</td>
+<td style="text-align:right;">
+0.014
+</td>
+<td style="text-align:right;">
+0.009
+</td>
+<td style="text-align:right;">
+0.020
+</td>
+<td style="text-align:right;">
+2.128
+</td>
+<td style="text-align:right;">
+1.762
+</td>
+<td style="text-align:right;">
+2.570
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+ses-04A
+</td>
+<td style="text-align:right;">
+0.044
+</td>
+<td style="text-align:right;">
+0.091
+</td>
+<td style="text-align:right;">
+0.047
+</td>
+<td style="text-align:right;">
+0.033
+</td>
+<td style="text-align:right;">
+0.065
+</td>
+<td style="text-align:right;">
+2.073
+</td>
+<td style="text-align:right;">
+1.732
+</td>
+<td style="text-align:right;">
+2.478
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+ses-06A
+</td>
+<td style="text-align:right;">
+0.077
+</td>
+<td style="text-align:right;">
+0.156
+</td>
+<td style="text-align:right;">
+0.079
+</td>
+<td style="text-align:right;">
+0.056
+</td>
+<td style="text-align:right;">
+0.106
+</td>
+<td style="text-align:right;">
+2.030
+</td>
+<td style="text-align:right;">
+1.707
+</td>
+<td style="text-align:right;">
+2.414
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+ses-02A
+</td>
+<td style="text-align:right;">
+0.006
+</td>
+<td style="text-align:right;">
+0.016
+</td>
+<td style="text-align:right;">
+0.010
+</td>
+<td style="text-align:right;">
+0.005
+</td>
+<td style="text-align:right;">
+0.016
+</td>
+<td style="text-align:right;">
+2.492
+</td>
+<td style="text-align:right;">
+1.894
+</td>
+<td style="text-align:right;">
+3.328
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+ses-04A
+</td>
+<td style="text-align:right;">
+0.019
+</td>
+<td style="text-align:right;">
+0.048
+</td>
+<td style="text-align:right;">
+0.028
+</td>
+<td style="text-align:right;">
+0.018
+</td>
+<td style="text-align:right;">
+0.043
+</td>
+<td style="text-align:right;">
+2.460
+</td>
+<td style="text-align:right;">
+1.877
+</td>
+<td style="text-align:right;">
+3.274
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+ses-06A
+</td>
+<td style="text-align:right;">
+0.035
+</td>
+<td style="text-align:right;">
+0.084
+</td>
+<td style="text-align:right;">
+0.050
+</td>
+<td style="text-align:right;">
+0.032
+</td>
+<td style="text-align:right;">
+0.072
+</td>
+<td style="text-align:right;">
+2.428
+</td>
+<td style="text-align:right;">
+1.859
+</td>
+<td style="text-align:right;">
+3.219
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+ses-02A
+</td>
+<td style="text-align:right;">
+0.006
+</td>
+<td style="text-align:right;">
+0.013
+</td>
+<td style="text-align:right;">
+0.007
+</td>
+<td style="text-align:right;">
+0.004
+</td>
+<td style="text-align:right;">
+0.012
+</td>
+<td style="text-align:right;">
+2.340
+</td>
+<td style="text-align:right;">
+1.732
+</td>
+<td style="text-align:right;">
+3.037
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+ses-04A
+</td>
+<td style="text-align:right;">
+0.018
+</td>
+<td style="text-align:right;">
+0.043
+</td>
+<td style="text-align:right;">
+0.024
+</td>
+<td style="text-align:right;">
+0.015
+</td>
+<td style="text-align:right;">
+0.035
+</td>
+<td style="text-align:right;">
+2.312
+</td>
+<td style="text-align:right;">
+1.719
+</td>
+<td style="text-align:right;">
+2.992
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+ses-06A
+</td>
+<td style="text-align:right;">
+0.032
+</td>
+<td style="text-align:right;">
+0.074
+</td>
+<td style="text-align:right;">
+0.041
+</td>
+<td style="text-align:right;">
+0.027
+</td>
+<td style="text-align:right;">
+0.060
+</td>
+<td style="text-align:right;">
+2.288
+</td>
+<td style="text-align:right;">
+1.707
+</td>
+<td style="text-align:right;">
+2.953
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+ses-02A
+</td>
+<td style="text-align:right;">
+0.003
+</td>
+<td style="text-align:right;">
+0.006
+</td>
+<td style="text-align:right;">
+0.003
+</td>
+<td style="text-align:right;">
+0.001
+</td>
+<td style="text-align:right;">
+0.006
+</td>
+<td style="text-align:right;">
+1.797
+</td>
+<td style="text-align:right;">
+1.165
+</td>
+<td style="text-align:right;">
+2.860
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+ses-04A
+</td>
+<td style="text-align:right;">
+0.009
+</td>
+<td style="text-align:right;">
+0.017
+</td>
+<td style="text-align:right;">
+0.007
+</td>
+<td style="text-align:right;">
+0.002
+</td>
+<td style="text-align:right;">
+0.016
+</td>
+<td style="text-align:right;">
+1.791
+</td>
+<td style="text-align:right;">
+1.164
+</td>
+<td style="text-align:right;">
+2.843
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+ses-06A
+</td>
+<td style="text-align:right;">
+0.016
+</td>
+<td style="text-align:right;">
+0.028
+</td>
+<td style="text-align:right;">
+0.012
+</td>
+<td style="text-align:right;">
+0.003
+</td>
+<td style="text-align:right;">
+0.026
+</td>
+<td style="text-align:right;">
+1.786
+</td>
+<td style="text-align:right;">
+1.163
+</td>
+<td style="text-align:right;">
+2.827
+</td>
+<td style="text-align:right;">
+500
+</td>
+</tr>
 <tr>
 <td style="text-align:left;">
 any_bsd

@@ -1109,6 +1109,71 @@ cumrisk_by_wave_ci <- function(fit, data, B = 500) {
   to_cum(haz_hat) %>% dplyr::mutate(cumrisk_lo = NA_real_, cumrisk_hi = NA_real_)
 }
 
+#1.19.6 Marginally standardized (g-computation) interval hazards and cumulative risk by cluster
+#       The reference-profile estimates above are conditional on one covariate pattern (reference sex, mean baseline age);
+#       because sex has a sizable effect, they do not describe either cluster as observed. Here every analytic participant
+#       is assigned to each cluster in turn with their own sex and baseline age, hazards are predicted for each interval,
+#       individual cumulative risk is 1 - prod(1 - h), and both are averaged over participants. Intervals and the cluster
+#       RD and RR come from the same joint CR2 coefficient draws used above (B draws, percentile intervals)
+cumrisk_std_ci <- function(fit, data, B = 500) {
+  mf <- stats::model.frame(fit)
+  idx <- as.integer(rownames(mf))
+  d_fit <- data[idx, , drop = FALSE]
+
+  #1.19.6.1 One row per participant (sex and baseline age are time-invariant), so each person is weighted equally
+  d0 <- as.data.frame(d_fit[!duplicated(d_fit$participant_id), , drop = FALSE])
+  waves <- levels(data$end_wave)
+  clus <- levels(data$cluster)
+  tt <- stats::delete.response(stats::terms(fit))
+  if (!is.null(attr(tt, "offset"))) stop("cumrisk_std_ci() assumes no offset in the primary model")
+
+  #1.19.6.2 Joint coefficient draws under the participant-clustered CR2 covariance
+  V <- as.matrix(clubSandwich::vcovCR(fit, cluster = data$participant_id[idx], type = "CR2"))
+  set.seed(params$seed)
+  draws <- MASS::mvrnorm(B, mu = stats::coef(fit), Sigma = V)
+  beta <- stats::coef(fit)
+
+  #1.19.6.3 For each cluster, predicted hazards per participant and interval (point estimate and draws)
+  per_cluster <- lapply(clus, function(cl) {
+    S_hat <- rep(1, nrow(d0)); S_d <- matrix(1, nrow(d0), B)
+    rows <- lapply(waves, function(w) NULL)
+    for (j in seq_along(waves)) {
+      nd <- d0
+      nd$cluster <- factor(cl, levels = clus)
+      nd$end_wave <- factor(waves[j], levels = waves)
+      X <- stats::model.matrix(tt, data = nd, xlev = fit$xlevels)
+      X <- X[, names(beta), drop = FALSE]
+      h_hat <- stats::plogis(as.numeric(X %*% beta))
+      h_d <- stats::plogis(X %*% t(draws))
+      S_hat <- S_hat * (1 - h_hat)
+      S_d <- S_d * (1 - h_d)
+      haz_d <- colMeans(h_d); cum_d <- colMeans(1 - S_d)
+      rows[[j]] <- list(
+        tbl = tibble::tibble(
+          end_wave = waves[j], cluster = cl,
+          haz_std = mean(h_hat), haz_lo = stats::quantile(haz_d, 0.025), haz_hi = stats::quantile(haz_d, 0.975),
+          cum_std = mean(1 - S_hat), cum_lo = stats::quantile(cum_d, 0.025), cum_hi = stats::quantile(cum_d, 0.975)),
+        cum_d = cum_d)
+    }
+    rows
+  })
+  names(per_cluster) <- clus
+
+  #1.19.6.4 Assemble by-wave estimates, and the C2 vs C1 cumulative-risk contrasts from the same draws
+  by_wave <- dplyr::bind_rows(lapply(per_cluster, function(r) dplyr::bind_rows(lapply(r, `[[`, "tbl"))))
+  contr <- dplyr::bind_rows(lapply(seq_along(waves), function(j) {
+    lo_r <- per_cluster[[clus[1]]][[j]]; hi_r <- per_cluster[[clus[2]]][[j]]
+    c1 <- lo_r$tbl$cum_std; c2 <- hi_r$tbl$cum_std
+    rd_d <- hi_r$cum_d - lo_r$cum_d; rr_d <- hi_r$cum_d / lo_r$cum_d
+    tibble::tibble(
+      end_wave = waves[j], cumrisk_C1 = c1, cumrisk_C2 = c2,
+      RD = c2 - c1, RD_lo = stats::quantile(rd_d, 0.025), RD_hi = stats::quantile(rd_d, 0.975),
+      RR = c2 / c1, RR_lo = stats::quantile(rr_d, 0.025), RR_hi = stats::quantile(rr_d, 0.975),
+      B = B, n_participants = nrow(d0), estimand = "standardized")
+  }))
+  list(by_wave = by_wave, contrasts = contr)
+}
+
 #1.20 Fixed-wave predictions with 95% CIs via emmeans (response scale) with safe fallback
 pred_fixedwave_with_ci <- function(fit,
                                    data,
@@ -1716,6 +1781,7 @@ preflight_dth <- function(dat, outcomes = OUTCOMES) {
   invisible(pred_fixedwave_with_ci(fit0, dat0, ages = ages_pred_vec, wave_ref = params$wave_ref))
   invisible(hazard_by_wave_ci(fit0, dat0))
   invisible(cumrisk_by_wave_ci(fit0, dat0, B = 5))  # tiny B just to ensure code path works
+  invisible(cumrisk_std_ci(fit0, dat0, B = 5))       # standardized estimates path
   TRUE
 }
 
@@ -2031,6 +2097,21 @@ cumrisk_tables_all <- dplyr::bind_rows(lapply(OUTCOMES, function(out) {
 
   dplyr::mutate(df, outcome = out, model = params$link_primary, .before = 1)
 }))
+
+#2.6.5.1 Marginally standardized hazards, cumulative risk, and RD/RR (reported estimand; see 1.19.6)
+std_list <- lapply(OUTCOMES, function(out) {
+  fit <- fits_primary[[out]]
+  dat <- bd_pp_model %>% filter(outcome == out) %>% droplevels() %>% prep_dth_terms()
+  res <- cumrisk_std_ci(fit, dat, B = 500)
+  list(by_wave = dplyr::mutate(res$by_wave, outcome = out, model = params$link_primary, .before = 1),
+       contrasts = dplyr::mutate(res$contrasts, outcome = out, .before = 1))
+})
+std_by_wave_all <- dplyr::bind_rows(lapply(std_list, `[[`, "by_wave"))
+std_rdrr_all <- dplyr::bind_rows(lapply(std_list, `[[`, "contrasts"))
+write_csv(std_by_wave_all, file.path(OUT_DIR, "bd_dth_std_by_wave.csv"))
+write_csv(std_rdrr_all, file.path(OUT_DIR, "bd_dth_cumrisk_std_RD_RR_all.csv"))
+print(knitr::kable(std_rdrr_all %>% dplyr::filter(end_wave == "ses-06A"), digits = 3,
+                   caption = "Year-6 standardized cumulative first-onset risk by cluster, RD and RR (C2 vs C1), 95% CR2 simulation intervals"))
 
 #2.6.6 Cluster contrasts
 emm_all <- bind_rows(lapply(OUTCOMES, function(out) {

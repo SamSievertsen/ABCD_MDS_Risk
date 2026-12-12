@@ -27,7 +27,11 @@ IFS=$'\n\t'
 : "${N_BOOT:?N_BOOT must be set}"
 : "${N_CHUNKS:?N_CHUNKS must be set}"
 K_VALUE="${K_VALUE:-2}"
-STAB_NSTART="${STAB_NSTART:-25}"
+KPROTO_RDS_REL="${KPROTO_RDS_REL:-}"
+KP_KEY="${KP_KEY:-}"
+PASS_LAMBDA="${PASS_LAMBDA:-FALSE}"
+NSTART="${NSTART:-8}"
+RUN_TAG="${RUN_TAG:-}"
 
 # Paths and environment
 IMG="/home/exacloud/gscratch/NagelLab/staff/sam/packages/abcd-mds-risk-r_0.1.9.sif"
@@ -53,4 +57,4 @@ cd "${REPO}/scripts/main_analysis/1_clustering"
 apptainer exec \
   -B "${REPO}:${REPO}" \
   "${IMG}" \
-  Rscript -e "rmarkdown::render('3_cluster_stability_analysis.Rmd', params = list(config = '${CONFIG}', mode = 'report', n_chunks = ${N_CHUNKS}L, n_boot = ${N_BOOT}L, k_value = ${K_VALUE}L, stab_nstart = ${STAB_NSTART}L), output_file = '3_cluster_stability_analysis_${CONFIG}_ns${STAB_NSTART}_report.html', quiet = TRUE)"
+  Rscript -e "rmarkdown::render('3_cluster_stability_analysis.Rmd', params = list(config = '${CONFIG}', mode = 'report', nstart = ${NSTART}L, kproto_rds_rel = '${KPROTO_RDS_REL}', kp_key = '${KP_KEY}', pass_lambda = ${PASS_LAMBDA}, run_tag = '${RUN_TAG}', n_chunks = ${N_CHUNKS}L, n_boot = ${N_BOOT}L, k_value = ${K_VALUE}L), output_file = '3_cluster_stability_analysis_${CONFIG}${RUN_TAG:+_${RUN_TAG}}_report.html', quiet = TRUE)"

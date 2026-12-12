@@ -15,8 +15,11 @@ IFS=$'\n\t'
 
 # Paths and container
 PROJECT_DIR="${PROJECT_DIR:-/home/exacloud/gscratch/NagelLab/staff/sam/projects/ABCD_MDS_Risk}"
-CONTAINER="${CONTAINER:-/home/exacloud/gscratch/NagelLab/staff/sam/packages/abcd-mds-risk-r_0.1.7.sif}"
+CONTAINER="${CONTAINER:-/home/exacloud/gscratch/NagelLab/staff/sam/packages/abcd-mds-risk-r_0.1.9.sif}"
 APPTAINER_CACHEDIR="${APPTAINER_CACHEDIR:-/home/exacloud/gscratch/NagelLab/staff/sam/.apptainer_cache}"
+
+# Clustering configuration whose fit is analyzed (override at submit time: CONFIG=... bash 4_feature_importance.sh)
+CONFIG="${CONFIG:-fallback_emo_ace}"
 
 RMD_DIR="$PROJECT_DIR/scripts/main_analysis/1_clustering"
 RMD_FILE="4_feature_importance.rmd"
@@ -30,7 +33,7 @@ N_SEEDS="${N_SEEDS:-50}"
 CPUS="${CPUS:-8}"
 MEM="${MEM:-64G}"
 TIME="${TIME:-23:59:00}"
-MAX_PAR="${MAX_PAR:-1}"
+MAX_PAR="${MAX_PAR:-10}"
 MAIL="${MAIL:-sievertsen@ohsu.edu}"
 MAILTYPE="${MAILTYPE:-END,FAIL}"
 
@@ -48,9 +51,9 @@ if [[ "$MODE" == "local" ]]; then
   export DETAILED_LOG="$LOGDIR/fi_local_$(date +%s).log"
   echo "[local] Rendering seed=1 then aggregate..." | tee -a "$DETAILED_LOG"
   apptainer exec --bind "$PROJECT_DIR":"$PROJECT_DIR" "$CONTAINER" \
-    Rscript -e "rmarkdown::render('$RMD_FILE', params=list(mode='seed', seed_index=1), output_file='4_feature_importance_seed001.html')"
+    Rscript -e "rmarkdown::render('$RMD_FILE', params=list(config='$CONFIG', mode='seed', seed_index=1), output_file='4_feature_importance_seed001.html')"
   apptainer exec --bind "$PROJECT_DIR":"$PROJECT_DIR" "$CONTAINER" \
-    Rscript -e "rmarkdown::render('$RMD_FILE', params=list(mode='aggregate'), output_file='4_feature_importance_summary.html')"
+    Rscript -e "rmarkdown::render('$RMD_FILE', params=list(config='$CONFIG', mode='aggregate'), output_file='4_feature_importance_${CONFIG}_summary.html')"
   exit 0
 fi
 
@@ -65,7 +68,7 @@ if [[ ! -f "$CONTAINER" ]]; then
 fi
 
 # Seedlist (avoid root .Rprofile by working in the Rmd dir)
-SEED_SUM_DIR="$PROJECT_DIR/results/main_analysis/1_clustering/4_feature_importance/summary"
+SEED_SUM_DIR="$PROJECT_DIR/results/main_analysis/1_clustering/4_feature_importance/$CONFIG/summary"
 SEEDFILE="$SEED_SUM_DIR/seedlist.csv"
 mkdir -p "$SEED_SUM_DIR"
 
@@ -127,12 +130,13 @@ export DETAILED_LOG="%LOGDIR%/fi_detail_${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK
 # Localize paths/filenames to avoid relying on caller env (fixes: RMD_FILE unbound with set -u)
 RMD_DIR="%RMD_DIR%"
 RMD_FILE="%RMD_FILE%"
+CONFIG="%CONFIG%"
 
 # Work in the Rmd directory (prevents root .Rprofile -> renv autoload)
 cd "$RMD_DIR"
 
 # Sanity check kproto anchor
-KPROTO_RDS="%PROJECT_DIR%/data/data_processed/kproto_results/kproto_z_score.rds"
+KPROTO_RDS="%PROJECT_DIR%/data/data_processed/kproto_results/kproto_${CONFIG}_z_score.rds"
 if [[ ! -f "$KPROTO_RDS" ]]; then
   echo "$(date +'%F %T')|FATAL|missing_kproto|$KPROTO_RDS" >> "$DETAILED_LOG"
   exit 4
@@ -142,7 +146,7 @@ fi
 apptainer exec -B "%PROJECT_DIR%:%PROJECT_DIR%" "%CONTAINER%" \
   Rscript -e "seed <- as.integer(Sys.getenv('SLURM_ARRAY_TASK_ID'));
               out <- tempfile(pattern = sprintf('fi_seed_%03d_', seed), fileext = '.html');
-              rmarkdown::render('$RMD_FILE', params = list(mode='seed', seed_index = seed),
+              rmarkdown::render('$RMD_FILE', params = list(config = '$CONFIG', mode='seed', seed_index = seed),
               	output_file = out, quiet = TRUE, clean = TRUE);
               unlink(out, force = TRUE)"
 EOS
@@ -154,6 +158,7 @@ ARRAY_WRAP="${ARRAY_WRAP//%RMD_DIR%/$RMD_DIR}"
 ARRAY_WRAP="${ARRAY_WRAP//%RMD_FILE%/$RMD_FILE}"
 ARRAY_WRAP="${ARRAY_WRAP//%LOGDIR%/$LOGDIR}"
 ARRAY_WRAP="${ARRAY_WRAP//%APPTAINER_CACHEDIR%/$APPTAINER_CACHEDIR}"
+ARRAY_WRAP="${ARRAY_WRAP//%CONFIG%/$CONFIG}"
 
 ARRAY_JOBID=$(sbatch --parsable \
   "${SBATCH_COMMON[@]}" \
@@ -186,12 +191,13 @@ export DETAILED_LOG="%LOGDIR%/fi_detail_${SLURM_JOB_ID}.log"
 # Localize paths/filenames (see note above)
 RMD_DIR="%RMD_DIR%"
 RMD_FILE="%RMD_FILE%"
+CONFIG="%CONFIG%"
 
 cd "$RMD_DIR"
 
 apptainer exec -B "%PROJECT_DIR%:%PROJECT_DIR%" "%CONTAINER%" \
-  Rscript -e "rmarkdown::render('$RMD_FILE', params=list(mode='aggregate'),
-                                output_file='4_feature_importance_summary.html', quiet=FALSE)"
+  Rscript -e "rmarkdown::render('$RMD_FILE', params=list(config='$CONFIG', mode='aggregate'),
+                                output_file='4_feature_importance_${CONFIG}_summary.html', quiet=FALSE)"
 EOS
 )
 
@@ -201,6 +207,7 @@ AGG_WRAP="${AGG_WRAP//%RMD_DIR%/$RMD_DIR}"
 AGG_WRAP="${AGG_WRAP//%RMD_FILE%/$RMD_FILE}"
 AGG_WRAP="${AGG_WRAP//%LOGDIR%/$LOGDIR}"
 AGG_WRAP="${AGG_WRAP//%APPTAINER_CACHEDIR%/$APPTAINER_CACHEDIR}"
+AGG_WRAP="${AGG_WRAP//%CONFIG%/$CONFIG}"
 
 AGG_JOBID=$(sbatch --parsable \
   "${SBATCH_COMMON[@]}" \

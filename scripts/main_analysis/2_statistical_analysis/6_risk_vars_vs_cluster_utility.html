@@ -1921,31 +1921,32 @@ pre code {
 </div>
 <div id="set-up" class="section level2">
 <h2>6.1 Set Up</h2>
-<pre><code>[2026-10-03 20:47:43] 6.1 Setup complete </code></pre>
-<pre><code>[2026-10-03 20:47:43] 6.1 After setup | gc:           used (Mb) gc trigger (Mb) max used (Mb) | Ncells  920603 49.2    1782625 95.3  1349208 72.1 | Vcells 1638318 12.5    8388608 64.0  2268147 17.4 </code></pre>
+<pre><code>[1] TRUE</code></pre>
+<pre><code>[2026-10-06 03:42:02] 6.1 Setup complete </code></pre>
+<pre><code>[2026-10-06 03:42:02] 6.1 After setup | gc:           used (Mb) gc trigger (Mb) max used (Mb) | Ncells  920847 49.2    1783702 95.3  1348448 72.1 | Vcells 1639516 12.6    8388608 64.0  2269885 17.4 </code></pre>
 </div>
 <div id="load-baseline-risk-data-and-prepare-predictors" class="section level2">
 <h2>6.2 Load Baseline Risk Data and Prepare Predictors</h2>
 <pre><code>MVFS (16 features): family_history_depression, bullying, cbcl_dp_raw_sum, ACE_index_nonabuse_emo_sum_score, sds_total, mh_p_gbi_sum, fc_p_nsc__ns_mean, le_l_coi__addr1__coi__total__national_zscore, mh_y_upps__purg_sum, mh_y_upps__nurg_sum, mh_y_bisbas__bas__dr_sum, nc_y_nihtb__lswmt__uncor_score, mh_y_bisbas__bas__fs_sum, nc_y_nihtb__flnkr__uncor_score, mh_y_bisbas__bas__rr_sum__v01, mh_y_bisbas__bis_sum__v01</code></pre>
-<pre><code>[2026-10-03 20:47:44] 6.2 Risk data loaded: 9040 participants, 22 features </code></pre>
+<pre><code>[2026-10-06 03:42:03] 6.2 Risk data loaded: 9040 participants, 22 features </code></pre>
 </div>
 <div id="load-dth-person-period-data-and-build-analysis-frame" class="section level2">
 <h2>6.3 Load DTH Person-Period Data and Build Analysis Frame</h2>
-<pre><code>[2026-10-03 20:47:46] 6.3 DTH frame: 76725 rows, 8402 participants </code></pre>
+<pre><code>[2026-10-06 03:42:04] 6.3 DTH frame: 76725 rows, 8402 participants </code></pre>
 </div>
 <div id="load-occurrence-panel-data-and-build-analysis-frame" class="section level2">
 <h2>6.4 Load Occurrence Panel Data and Build Analysis Frame</h2>
-<pre><code>[2026-10-03 20:47:46] 6.4 Occurrence frame: 78508 rows; 10 family-grouped folds assigned </code></pre>
+<pre><code>[2026-10-06 03:42:05] 6.4 Occurrence frame: 78508 rows; 10 family-grouped folds assigned </code></pre>
 </div>
 <div id="helpers-for-model-fitting-and-comparison" class="section level2">
 <h2>6.5 Helpers for Model Fitting and Comparison</h2>
 </div>
 <div id="nested-model-comparison-onset-and-occurrence" class="section level2">
 <h2>6.6 Nested Model Comparison: Onset and Occurrence</h2>
-[2026-10-03 20:47:47] 6.6 First onset (DTH), any_bsd: fitting 8 models [2026-10-03 20:50:12] 6.6 First onset (DTH), bipolar_I: fitting 8 models [2026-10-03 20:52:36] 6.6 First onset (DTH), bipolar_II: fitting 8 models [2026-10-03 20:55:04] 6.6 First onset (DTH), bd_nos: fitting 8 models [2026-10-03 20:57:28] 6.6 Occurrence, any_bsd: fitting 8 models [2026-10-03 20:59:55] 6.6 Occurrence, bipolar_I: fitting 8 models [2026-10-03 21:02:22] 6.6 Occurrence, bipolar_II: fitting 8 models [2026-10-03 21:04:56] 6.6 Occurrence, bd_nos: fitting 8 models
+[2026-10-06 03:42:06] 6.6 First onset (DTH), any_bsd: fitting 8 models [2026-10-06 03:44:27] 6.6 First onset (DTH), bipolar_I: fitting 8 models [2026-10-06 03:46:47] 6.6 First onset (DTH), bipolar_II: fitting 8 models [2026-10-06 03:49:05] 6.6 First onset (DTH), bd_nos: fitting 8 models [2026-10-06 03:51:24] 6.6 Occurrence, any_bsd: fitting 8 models [2026-10-06 03:53:46] 6.6 Occurrence, bipolar_I: fitting 8 models [2026-10-06 03:56:10] 6.6 Occurrence, bipolar_II: fitting 8 models [2026-10-06 03:58:32] 6.6 Occurrence, bd_nos: fitting 8 models
 <table class="table table-striped table-hover table-condensed table-responsive" style="font-size: 11px; margin-left: auto; margin-right: auto;">
 <caption style="font-size: initial !important;">
-Model performance: out-of-fold AUC and Brier (family-grouped CV), in-sample AUC, AIC, McFadden R2
+Model performance: out-of-fold AUC, Brier, and Brier skill score (family-grouped CV), in-sample AUC, AIC, McFadden R2
 </caption>
 <thead>
 <tr>
@@ -1969,6 +1970,12 @@ auc_oof
 </th>
 <th style="text-align:right;">
 brier_oof
+</th>
+<th style="text-align:right;">
+brier_skill_oof
+</th>
+<th style="text-align:right;">
+log_loss_oof
 </th>
 <th style="text-align:right;">
 auc_in
@@ -2005,6 +2012,12 @@ M0
 0.0212
 </td>
 <td style="text-align:right;">
+0.0066
+</td>
+<td style="text-align:right;">
+0.1021
+</td>
+<td style="text-align:right;">
 0.6599
 </td>
 <td style="text-align:right;">
@@ -2035,6 +2048,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0212
+</td>
+<td style="text-align:right;">
+0.0066
+</td>
+<td style="text-align:right;">
+0.1007
 </td>
 <td style="text-align:right;">
 0.6963
@@ -2069,6 +2088,12 @@ M2
 0.0212
 </td>
 <td style="text-align:right;">
+0.0075
+</td>
+<td style="text-align:right;">
+0.1018
+</td>
+<td style="text-align:right;">
 0.6656
 </td>
 <td style="text-align:right;">
@@ -2099,6 +2124,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0212
+</td>
+<td style="text-align:right;">
+0.0073
+</td>
+<td style="text-align:right;">
+0.1005
 </td>
 <td style="text-align:right;">
 0.6966
@@ -2133,6 +2164,12 @@ M4
 0.0212
 </td>
 <td style="text-align:right;">
+0.0078
+</td>
+<td style="text-align:right;">
+0.1002
+</td>
+<td style="text-align:right;">
 0.7051
 </td>
 <td style="text-align:right;">
@@ -2163,6 +2200,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0212
+</td>
+<td style="text-align:right;">
+0.0077
+</td>
+<td style="text-align:right;">
+0.1008
 </td>
 <td style="text-align:right;">
 0.6854
@@ -2197,6 +2240,12 @@ M6
 0.0212
 </td>
 <td style="text-align:right;">
+0.0100
+</td>
+<td style="text-align:right;">
+0.0988
+</td>
+<td style="text-align:right;">
 0.7409
 </td>
 <td style="text-align:right;">
@@ -2227,6 +2276,12 @@ M7
 </td>
 <td style="text-align:right;">
 0.0212
+</td>
+<td style="text-align:right;">
+0.0091
+</td>
+<td style="text-align:right;">
+0.0988
 </td>
 <td style="text-align:right;">
 0.7457
@@ -2261,6 +2316,12 @@ M0
 0.0099
 </td>
 <td style="text-align:right;">
+0.0017
+</td>
+<td style="text-align:right;">
+0.0552
+</td>
+<td style="text-align:right;">
 0.6388
 </td>
 <td style="text-align:right;">
@@ -2291,6 +2352,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0099
+</td>
+<td style="text-align:right;">
+0.0015
+</td>
+<td style="text-align:right;">
+0.0543
 </td>
 <td style="text-align:right;">
 0.6910
@@ -2325,6 +2392,12 @@ M2
 0.0099
 </td>
 <td style="text-align:right;">
+0.0023
+</td>
+<td style="text-align:right;">
+0.0550
+</td>
+<td style="text-align:right;">
 0.6450
 </td>
 <td style="text-align:right;">
@@ -2355,6 +2428,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0099
+</td>
+<td style="text-align:right;">
+0.0014
+</td>
+<td style="text-align:right;">
+0.0543
 </td>
 <td style="text-align:right;">
 0.6919
@@ -2389,6 +2468,12 @@ M4
 0.0099
 </td>
 <td style="text-align:right;">
+0.0017
+</td>
+<td style="text-align:right;">
+0.0541
+</td>
+<td style="text-align:right;">
 0.7068
 </td>
 <td style="text-align:right;">
@@ -2419,6 +2504,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0099
+</td>
+<td style="text-align:right;">
+0.0022
+</td>
+<td style="text-align:right;">
+0.0545
 </td>
 <td style="text-align:right;">
 0.6793
@@ -2453,6 +2544,12 @@ M6
 0.0099
 </td>
 <td style="text-align:right;">
+0.0033
+</td>
+<td style="text-align:right;">
+0.0537
+</td>
+<td style="text-align:right;">
 0.7349
 </td>
 <td style="text-align:right;">
@@ -2483,6 +2580,12 @@ M7
 </td>
 <td style="text-align:right;">
 0.0099
+</td>
+<td style="text-align:right;">
+0.0023
+</td>
+<td style="text-align:right;">
+0.0543
 </td>
 <td style="text-align:right;">
 0.7432
@@ -2517,6 +2620,12 @@ M0
 0.0039
 </td>
 <td style="text-align:right;">
+0.0014
+</td>
+<td style="text-align:right;">
+0.0249
+</td>
+<td style="text-align:right;">
 0.6799
 </td>
 <td style="text-align:right;">
@@ -2547,6 +2656,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0039
+</td>
+<td style="text-align:right;">
+0.0012
+</td>
+<td style="text-align:right;">
+0.0249
 </td>
 <td style="text-align:right;">
 0.6942
@@ -2581,6 +2696,12 @@ M2
 0.0039
 </td>
 <td style="text-align:right;">
+0.0013
+</td>
+<td style="text-align:right;">
+0.0250
+</td>
+<td style="text-align:right;">
 0.6811
 </td>
 <td style="text-align:right;">
@@ -2611,6 +2732,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0039
+</td>
+<td style="text-align:right;">
+0.0011
+</td>
+<td style="text-align:right;">
+0.0249
 </td>
 <td style="text-align:right;">
 0.6946
@@ -2645,6 +2772,12 @@ M4
 0.0039
 </td>
 <td style="text-align:right;">
+0.0007
+</td>
+<td style="text-align:right;">
+0.0249
+</td>
+<td style="text-align:right;">
 0.7040
 </td>
 <td style="text-align:right;">
@@ -2675,6 +2808,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0039
+</td>
+<td style="text-align:right;">
+0.0010
+</td>
+<td style="text-align:right;">
+0.0248
 </td>
 <td style="text-align:right;">
 0.6982
@@ -2709,6 +2848,12 @@ M6
 0.0039
 </td>
 <td style="text-align:right;">
+-0.0007
+</td>
+<td style="text-align:right;">
+0.0251
+</td>
+<td style="text-align:right;">
 0.7443
 </td>
 <td style="text-align:right;">
@@ -2739,6 +2884,12 @@ M7
 </td>
 <td style="text-align:right;">
 0.0039
+</td>
+<td style="text-align:right;">
+-0.0018
+</td>
+<td style="text-align:right;">
+0.0258
 </td>
 <td style="text-align:right;">
 0.7681
@@ -2773,6 +2924,12 @@ M0
 0.0101
 </td>
 <td style="text-align:right;">
+0.0021
+</td>
+<td style="text-align:right;">
+0.0560
+</td>
+<td style="text-align:right;">
 0.6344
 </td>
 <td style="text-align:right;">
@@ -2803,6 +2960,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0101
+</td>
+<td style="text-align:right;">
+0.0022
+</td>
+<td style="text-align:right;">
+0.0549
 </td>
 <td style="text-align:right;">
 0.6942
@@ -2837,6 +3000,12 @@ M2
 0.0101
 </td>
 <td style="text-align:right;">
+0.0026
+</td>
+<td style="text-align:right;">
+0.0559
+</td>
+<td style="text-align:right;">
 0.6398
 </td>
 <td style="text-align:right;">
@@ -2867,6 +3036,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0101
+</td>
+<td style="text-align:right;">
+0.0027
+</td>
+<td style="text-align:right;">
+0.0548
 </td>
 <td style="text-align:right;">
 0.6932
@@ -2901,6 +3076,12 @@ M4
 0.0101
 </td>
 <td style="text-align:right;">
+0.0039
+</td>
+<td style="text-align:right;">
+0.0546
+</td>
+<td style="text-align:right;">
 0.7002
 </td>
 <td style="text-align:right;">
@@ -2931,6 +3112,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0101
+</td>
+<td style="text-align:right;">
+0.0040
+</td>
+<td style="text-align:right;">
+0.0551
 </td>
 <td style="text-align:right;">
 0.6747
@@ -2965,6 +3152,12 @@ M6
 0.0101
 </td>
 <td style="text-align:right;">
+0.0031
+</td>
+<td style="text-align:right;">
+0.0541
+</td>
+<td style="text-align:right;">
 0.7527
 </td>
 <td style="text-align:right;">
@@ -2995,6 +3188,12 @@ M7
 </td>
 <td style="text-align:right;">
 0.0101
+</td>
+<td style="text-align:right;">
+0.0022
+</td>
+<td style="text-align:right;">
+0.0550
 </td>
 <td style="text-align:right;">
 0.7524
@@ -3029,6 +3228,12 @@ M0
 0.0230
 </td>
 <td style="text-align:right;">
+0.0087
+</td>
+<td style="text-align:right;">
+0.1082
+</td>
+<td style="text-align:right;">
 0.6777
 </td>
 <td style="text-align:right;">
@@ -3059,6 +3264,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0230
+</td>
+<td style="text-align:right;">
+0.0091
+</td>
+<td style="text-align:right;">
+0.1065
 </td>
 <td style="text-align:right;">
 0.7095
@@ -3093,6 +3304,12 @@ M2
 0.0230
 </td>
 <td style="text-align:right;">
+0.0094
+</td>
+<td style="text-align:right;">
+0.1078
+</td>
+<td style="text-align:right;">
 0.6830
 </td>
 <td style="text-align:right;">
@@ -3123,6 +3340,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0230
+</td>
+<td style="text-align:right;">
+0.0096
+</td>
+<td style="text-align:right;">
+0.1064
 </td>
 <td style="text-align:right;">
 0.7105
@@ -3157,6 +3380,12 @@ M4
 0.0229
 </td>
 <td style="text-align:right;">
+0.0102
+</td>
+<td style="text-align:right;">
+0.1059
+</td>
+<td style="text-align:right;">
 0.7215
 </td>
 <td style="text-align:right;">
@@ -3187,6 +3416,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0230
+</td>
+<td style="text-align:right;">
+0.0097
+</td>
+<td style="text-align:right;">
+0.1066
 </td>
 <td style="text-align:right;">
 0.7053
@@ -3221,6 +3456,12 @@ M6
 0.0229
 </td>
 <td style="text-align:right;">
+0.0125
+</td>
+<td style="text-align:right;">
+0.1045
+</td>
+<td style="text-align:right;">
 0.7510
 </td>
 <td style="text-align:right;">
@@ -3251,6 +3492,12 @@ M7
 </td>
 <td style="text-align:right;">
 0.0229
+</td>
+<td style="text-align:right;">
+0.0122
+</td>
+<td style="text-align:right;">
+0.1045
 </td>
 <td style="text-align:right;">
 0.7551
@@ -3285,6 +3532,12 @@ M0
 0.0105
 </td>
 <td style="text-align:right;">
+0.0013
+</td>
+<td style="text-align:right;">
+0.0578
+</td>
+<td style="text-align:right;">
 0.6468
 </td>
 <td style="text-align:right;">
@@ -3315,6 +3568,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0105
+</td>
+<td style="text-align:right;">
+0.0004
+</td>
+<td style="text-align:right;">
+0.0568
 </td>
 <td style="text-align:right;">
 0.6933
@@ -3349,6 +3608,12 @@ M2
 0.0105
 </td>
 <td style="text-align:right;">
+0.0018
+</td>
+<td style="text-align:right;">
+0.0576
+</td>
+<td style="text-align:right;">
 0.6514
 </td>
 <td style="text-align:right;">
@@ -3379,6 +3644,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0105
+</td>
+<td style="text-align:right;">
+0.0000
+</td>
+<td style="text-align:right;">
+0.0568
 </td>
 <td style="text-align:right;">
 0.6941
@@ -3413,6 +3684,12 @@ M4
 0.0105
 </td>
 <td style="text-align:right;">
+0.0010
+</td>
+<td style="text-align:right;">
+0.0565
+</td>
+<td style="text-align:right;">
 0.7177
 </td>
 <td style="text-align:right;">
@@ -3443,6 +3720,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0105
+</td>
+<td style="text-align:right;">
+0.0017
+</td>
+<td style="text-align:right;">
+0.0569
 </td>
 <td style="text-align:right;">
 0.6931
@@ -3477,6 +3760,12 @@ M6
 0.0104
 </td>
 <td style="text-align:right;">
+0.0045
+</td>
+<td style="text-align:right;">
+0.0559
+</td>
+<td style="text-align:right;">
 0.7398
 </td>
 <td style="text-align:right;">
@@ -3507,6 +3796,12 @@ M7
 </td>
 <td style="text-align:right;">
 0.0104
+</td>
+<td style="text-align:right;">
+0.0036
+</td>
+<td style="text-align:right;">
+0.0565
 </td>
 <td style="text-align:right;">
 0.7462
@@ -3541,6 +3836,12 @@ M0
 0.0041
 </td>
 <td style="text-align:right;">
+0.0007
+</td>
+<td style="text-align:right;">
+0.0266
+</td>
+<td style="text-align:right;">
 0.6868
 </td>
 <td style="text-align:right;">
@@ -3571,6 +3872,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0041
+</td>
+<td style="text-align:right;">
+0.0004
+</td>
+<td style="text-align:right;">
+0.0265
 </td>
 <td style="text-align:right;">
 0.7017
@@ -3605,6 +3912,12 @@ M2
 0.0041
 </td>
 <td style="text-align:right;">
+0.0002
+</td>
+<td style="text-align:right;">
+0.0266
+</td>
+<td style="text-align:right;">
 0.6907
 </td>
 <td style="text-align:right;">
@@ -3635,6 +3948,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0041
+</td>
+<td style="text-align:right;">
+0.0003
+</td>
+<td style="text-align:right;">
+0.0266
 </td>
 <td style="text-align:right;">
 0.7032
@@ -3669,6 +3988,12 @@ M4
 0.0041
 </td>
 <td style="text-align:right;">
+-0.0002
+</td>
+<td style="text-align:right;">
+0.0265
+</td>
+<td style="text-align:right;">
 0.7135
 </td>
 <td style="text-align:right;">
@@ -3699,6 +4024,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0041
+</td>
+<td style="text-align:right;">
+0.0001
+</td>
+<td style="text-align:right;">
+0.0264
 </td>
 <td style="text-align:right;">
 0.7093
@@ -3733,6 +4064,12 @@ M6
 0.0041
 </td>
 <td style="text-align:right;">
+-0.0017
+</td>
+<td style="text-align:right;">
+0.0267
+</td>
+<td style="text-align:right;">
 0.7500
 </td>
 <td style="text-align:right;">
@@ -3763,6 +4100,12 @@ M7
 </td>
 <td style="text-align:right;">
 0.0041
+</td>
+<td style="text-align:right;">
+-0.0030
+</td>
+<td style="text-align:right;">
+0.0274
 </td>
 <td style="text-align:right;">
 0.7767
@@ -3797,6 +4140,12 @@ M0
 0.0109
 </td>
 <td style="text-align:right;">
+0.0028
+</td>
+<td style="text-align:right;">
+0.0593
+</td>
+<td style="text-align:right;">
 0.6480
 </td>
 <td style="text-align:right;">
@@ -3827,6 +4176,12 @@ M1
 </td>
 <td style="text-align:right;">
 0.0109
+</td>
+<td style="text-align:right;">
+0.0011
+</td>
+<td style="text-align:right;">
+0.0578
 </td>
 <td style="text-align:right;">
 0.7141
@@ -3861,6 +4216,12 @@ M2
 0.0109
 </td>
 <td style="text-align:right;">
+0.0030
+</td>
+<td style="text-align:right;">
+0.0591
+</td>
+<td style="text-align:right;">
 0.6565
 </td>
 <td style="text-align:right;">
@@ -3891,6 +4252,12 @@ M3
 </td>
 <td style="text-align:right;">
 0.0109
+</td>
+<td style="text-align:right;">
+0.0005
+</td>
+<td style="text-align:right;">
+0.0578
 </td>
 <td style="text-align:right;">
 0.7148
@@ -3925,6 +4292,12 @@ M4
 0.0108
 </td>
 <td style="text-align:right;">
+0.0035
+</td>
+<td style="text-align:right;">
+0.0574
+</td>
+<td style="text-align:right;">
 0.7204
 </td>
 <td style="text-align:right;">
@@ -3955,6 +4328,12 @@ M5
 </td>
 <td style="text-align:right;">
 0.0108
+</td>
+<td style="text-align:right;">
+0.0055
+</td>
+<td style="text-align:right;">
+0.0580
 </td>
 <td style="text-align:right;">
 0.6976
@@ -3989,6 +4368,12 @@ M6
 0.0108
 </td>
 <td style="text-align:right;">
+0.0053
+</td>
+<td style="text-align:right;">
+0.0569
+</td>
+<td style="text-align:right;">
 0.7627
 </td>
 <td style="text-align:right;">
@@ -4021,6 +4406,12 @@ M7
 0.0109
 </td>
 <td style="text-align:right;">
+0.0030
+</td>
+<td style="text-align:right;">
+0.0573
+</td>
+<td style="text-align:right;">
 0.7622
 </td>
 <td style="text-align:right;">
@@ -4028,6 +4419,1900 @@ M7
 </td>
 <td style="text-align:right;">
 0.0840
+</td>
+</tr>
+</tbody>
+</table>
+<table class="table table-striped table-hover table-condensed table-responsive" style="font-size: 11px; margin-left: auto; margin-right: auto;">
+<caption style="font-size: initial !important;">
+Effect sizes of the focal predictors within the nested models (CR2 by participant); binary predictors present vs absent, continuous per 1 SD
+</caption>
+<thead>
+<tr>
+<th style="text-align:left;">
+framework
+</th>
+<th style="text-align:left;">
+outcome
+</th>
+<th style="text-align:left;">
+model
+</th>
+<th style="text-align:left;">
+term
+</th>
+<th style="text-align:left;">
+scale
+</th>
+<th style="text-align:right;">
+OR
+</th>
+<th style="text-align:right;">
+CI_lo
+</th>
+<th style="text-align:right;">
+CI_hi
+</th>
+<th style="text-align:right;">
+p
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.355
+</td>
+<td style="text-align:right;">
+1.259
+</td>
+<td style="text-align:right;">
+1.458
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.945
+</td>
+<td style="text-align:right;">
+1.367
+</td>
+<td style="text-align:right;">
+2.767
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.338
+</td>
+<td style="text-align:right;">
+1.241
+</td>
+<td style="text-align:right;">
+1.442
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.670
+</td>
+<td style="text-align:right;">
+1.161
+</td>
+<td style="text-align:right;">
+2.403
+</td>
+<td style="text-align:right;">
+0.006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.240
+</td>
+<td style="text-align:right;">
+1.135
+</td>
+<td style="text-align:right;">
+1.356
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.479
+</td>
+<td style="text-align:right;">
+1.024
+</td>
+<td style="text-align:right;">
+2.138
+</td>
+<td style="text-align:right;">
+0.037
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.631
+</td>
+<td style="text-align:right;">
+1.273
+</td>
+<td style="text-align:right;">
+2.091
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.158
+</td>
+<td style="text-align:right;">
+1.755
+</td>
+<td style="text-align:right;">
+2.653
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.396
+</td>
+<td style="text-align:right;">
+1.275
+</td>
+<td style="text-align:right;">
+1.529
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.230
+</td>
+<td style="text-align:right;">
+1.379
+</td>
+<td style="text-align:right;">
+3.606
+</td>
+<td style="text-align:right;">
+0.001
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.374
+</td>
+<td style="text-align:right;">
+1.250
+</td>
+<td style="text-align:right;">
+1.510
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.860
+</td>
+<td style="text-align:right;">
+1.123
+</td>
+<td style="text-align:right;">
+3.079
+</td>
+<td style="text-align:right;">
+0.016
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.273
+</td>
+<td style="text-align:right;">
+1.134
+</td>
+<td style="text-align:right;">
+1.430
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.641
+</td>
+<td style="text-align:right;">
+0.983
+</td>
+<td style="text-align:right;">
+2.738
+</td>
+<td style="text-align:right;">
+0.058
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.680
+</td>
+<td style="text-align:right;">
+1.162
+</td>
+<td style="text-align:right;">
+2.429
+</td>
+<td style="text-align:right;">
+0.006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.358
+</td>
+<td style="text-align:right;">
+1.752
+</td>
+<td style="text-align:right;">
+3.173
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.221
+</td>
+<td style="text-align:right;">
+1.028
+</td>
+<td style="text-align:right;">
+1.451
+</td>
+<td style="text-align:right;">
+0.023
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.430
+</td>
+<td style="text-align:right;">
+0.573
+</td>
+<td style="text-align:right;">
+3.568
+</td>
+<td style="text-align:right;">
+0.443
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.214
+</td>
+<td style="text-align:right;">
+1.022
+</td>
+<td style="text-align:right;">
+1.443
+</td>
+<td style="text-align:right;">
+0.027
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.312
+</td>
+<td style="text-align:right;">
+0.525
+</td>
+<td style="text-align:right;">
+3.281
+</td>
+<td style="text-align:right;">
+0.561
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.127
+</td>
+<td style="text-align:right;">
+0.907
+</td>
+<td style="text-align:right;">
+1.400
+</td>
+<td style="text-align:right;">
+0.281
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.168
+</td>
+<td style="text-align:right;">
+0.459
+</td>
+<td style="text-align:right;">
+2.973
+</td>
+<td style="text-align:right;">
+0.745
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.575
+</td>
+<td style="text-align:right;">
+0.880
+</td>
+<td style="text-align:right;">
+2.817
+</td>
+<td style="text-align:right;">
+0.126
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.801
+</td>
+<td style="text-align:right;">
+1.113
+</td>
+<td style="text-align:right;">
+2.915
+</td>
+<td style="text-align:right;">
+0.017
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.438
+</td>
+<td style="text-align:right;">
+1.314
+</td>
+<td style="text-align:right;">
+1.574
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.032
+</td>
+<td style="text-align:right;">
+1.244
+</td>
+<td style="text-align:right;">
+3.317
+</td>
+<td style="text-align:right;">
+0.005
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.421
+</td>
+<td style="text-align:right;">
+1.296
+</td>
+<td style="text-align:right;">
+1.558
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.655
+</td>
+<td style="text-align:right;">
+1.002
+</td>
+<td style="text-align:right;">
+2.734
+</td>
+<td style="text-align:right;">
+0.049
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.311
+</td>
+<td style="text-align:right;">
+1.174
+</td>
+<td style="text-align:right;">
+1.463
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.445
+</td>
+<td style="text-align:right;">
+0.879
+</td>
+<td style="text-align:right;">
+2.377
+</td>
+<td style="text-align:right;">
+0.147
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.746
+</td>
+<td style="text-align:right;">
+1.241
+</td>
+<td style="text-align:right;">
+2.455
+</td>
+<td style="text-align:right;">
+0.001
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.517
+</td>
+<td style="text-align:right;">
+1.883
+</td>
+<td style="text-align:right;">
+3.364
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.342
+</td>
+<td style="text-align:right;">
+1.254
+</td>
+<td style="text-align:right;">
+1.437
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.943
+</td>
+<td style="text-align:right;">
+1.375
+</td>
+<td style="text-align:right;">
+2.745
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.327
+</td>
+<td style="text-align:right;">
+1.237
+</td>
+<td style="text-align:right;">
+1.423
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.654
+</td>
+<td style="text-align:right;">
+1.152
+</td>
+<td style="text-align:right;">
+2.376
+</td>
+<td style="text-align:right;">
+0.006
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.233
+</td>
+<td style="text-align:right;">
+1.139
+</td>
+<td style="text-align:right;">
+1.336
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.454
+</td>
+<td style="text-align:right;">
+1.014
+</td>
+<td style="text-align:right;">
+2.086
+</td>
+<td style="text-align:right;">
+0.042
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.699
+</td>
+<td style="text-align:right;">
+1.340
+</td>
+<td style="text-align:right;">
+2.154
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+any_bsd
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.249
+</td>
+<td style="text-align:right;">
+1.838
+</td>
+<td style="text-align:right;">
+2.751
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.380
+</td>
+<td style="text-align:right;">
+1.257
+</td>
+<td style="text-align:right;">
+1.515
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.145
+</td>
+<td style="text-align:right;">
+1.332
+</td>
+<td style="text-align:right;">
+3.454
+</td>
+<td style="text-align:right;">
+0.002
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.361
+</td>
+<td style="text-align:right;">
+1.236
+</td>
+<td style="text-align:right;">
+1.498
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.767
+</td>
+<td style="text-align:right;">
+1.070
+</td>
+<td style="text-align:right;">
+2.917
+</td>
+<td style="text-align:right;">
+0.026
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.256
+</td>
+<td style="text-align:right;">
+1.123
+</td>
+<td style="text-align:right;">
+1.405
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.535
+</td>
+<td style="text-align:right;">
+0.927
+</td>
+<td style="text-align:right;">
+2.540
+</td>
+<td style="text-align:right;">
+0.096
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.810
+</td>
+<td style="text-align:right;">
+1.278
+</td>
+<td style="text-align:right;">
+2.565
+</td>
+<td style="text-align:right;">
+0.001
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_I
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.493
+</td>
+<td style="text-align:right;">
+1.865
+</td>
+<td style="text-align:right;">
+3.331
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.209
+</td>
+<td style="text-align:right;">
+1.028
+</td>
+<td style="text-align:right;">
+1.422
+</td>
+<td style="text-align:right;">
+0.022
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.525
+</td>
+<td style="text-align:right;">
+0.642
+</td>
+<td style="text-align:right;">
+3.620
+</td>
+<td style="text-align:right;">
+0.339
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.200
+</td>
+<td style="text-align:right;">
+1.023
+</td>
+<td style="text-align:right;">
+1.408
+</td>
+<td style="text-align:right;">
+0.025
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.403
+</td>
+<td style="text-align:right;">
+0.598
+</td>
+<td style="text-align:right;">
+3.290
+</td>
+<td style="text-align:right;">
+0.437
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.118
+</td>
+<td style="text-align:right;">
+0.919
+</td>
+<td style="text-align:right;">
+1.361
+</td>
+<td style="text-align:right;">
+0.265
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.241
+</td>
+<td style="text-align:right;">
+0.519
+</td>
+<td style="text-align:right;">
+2.967
+</td>
+<td style="text-align:right;">
+0.627
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.594
+</td>
+<td style="text-align:right;">
+0.918
+</td>
+<td style="text-align:right;">
+2.768
+</td>
+<td style="text-align:right;">
+0.098
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bipolar_II
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.833
+</td>
+<td style="text-align:right;">
+1.157
+</td>
+<td style="text-align:right;">
+2.905
+</td>
+<td style="text-align:right;">
+0.010
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M1
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.440
+</td>
+<td style="text-align:right;">
+1.327
+</td>
+<td style="text-align:right;">
+1.561
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M2
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.084
+</td>
+<td style="text-align:right;">
+1.317
+</td>
+<td style="text-align:right;">
+3.298
+</td>
+<td style="text-align:right;">
+0.002
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.423
+</td>
+<td style="text-align:right;">
+1.308
+</td>
+<td style="text-align:right;">
+1.548
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M3
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.592
+</td>
+<td style="text-align:right;">
+0.965
+</td>
+<td style="text-align:right;">
+2.624
+</td>
+<td style="text-align:right;">
+0.069
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.305
+</td>
+<td style="text-align:right;">
+1.184
+</td>
+<td style="text-align:right;">
+1.438
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.374
+</td>
+<td style="text-align:right;">
+0.846
+</td>
+<td style="text-align:right;">
+2.230
+</td>
+<td style="text-align:right;">
+0.199
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M4
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.947
+</td>
+<td style="text-align:right;">
+1.414
+</td>
+<td style="text-align:right;">
+2.679
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bd_nos
+</td>
+<td style="text-align:left;">
+M5
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.822
+</td>
+<td style="text-align:right;">
+2.142
+</td>
+<td style="text-align:right;">
+3.718
+</td>
+<td style="text-align:right;">
+0.000
 </td>
 </tr>
 </tbody>
@@ -4074,6 +6359,9 @@ wald_df
 <th style="text-align:right;">
 wald_p
 </th>
+<th style="text-align:left;">
+wald_note
+</th>
 </tr>
 </thead>
 <tbody>
@@ -4114,6 +6402,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4151,6 +6441,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.0002
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4190,6 +6482,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4227,6 +6521,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.0001
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4266,6 +6562,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4303,6 +6601,8 @@ M6 vs M0
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4342,6 +6642,8 @@ M7 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4372,13 +6674,16 @@ M7 vs M5
 0.0001
 </td>
 <td style="text-align:right;">
-202.6419
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 <tr>
@@ -4418,6 +6723,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4455,6 +6762,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.0011
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4494,6 +6803,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4531,6 +6842,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.0059
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4570,6 +6883,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4607,6 +6922,8 @@ M6 vs M0
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4646,6 +6963,8 @@ M7 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4676,13 +6995,16 @@ M7 vs M5
 0.0000
 </td>
 <td style="text-align:right;">
-132.2253
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 <tr>
@@ -4722,6 +7044,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0228
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4759,6 +7083,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.4428
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4798,6 +7124,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0671
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4835,6 +7163,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.1260
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -4874,6 +7204,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0165
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4912,6 +7244,8 @@ M6 vs M0
 <td style="text-align:right;">
 0.0234
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -4942,13 +7276,16 @@ M7 vs M0
 0.0000
 </td>
 <td style="text-align:right;">
-14007.5178
+NA
 </td>
 <td style="text-align:right;">
 22
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+quasi-separation: Wald test not estimable
 </td>
 </tr>
 <tr>
@@ -4980,13 +7317,16 @@ M7 vs M5
 0.0000
 </td>
 <td style="text-align:right;">
-14007.5178
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 <tr>
@@ -5026,6 +7366,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5063,6 +7405,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.0046
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5102,6 +7446,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5139,6 +7485,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.0014
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5178,6 +7526,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5215,6 +7565,8 @@ M6 vs M0
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5254,6 +7606,8 @@ M7 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5284,13 +7638,16 @@ M7 vs M5
 0.0001
 </td>
 <td style="text-align:right;">
-153.6675
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 <tr>
@@ -5330,6 +7687,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5367,6 +7726,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.0002
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5406,6 +7767,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5443,6 +7806,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5482,6 +7847,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5519,6 +7886,8 @@ M6 vs M0
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5558,6 +7927,8 @@ M7 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5588,13 +7959,16 @@ M7 vs M5
 0.0001
 </td>
 <td style="text-align:right;">
-215.1629
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 <tr>
@@ -5634,6 +8008,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5671,6 +8047,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.0017
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5710,6 +8088,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5747,6 +8127,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.0008
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5786,6 +8168,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5823,6 +8207,8 @@ M6 vs M0
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -5862,6 +8248,8 @@ M7 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5892,13 +8280,16 @@ M7 vs M5
 0.0000
 </td>
 <td style="text-align:right;">
-137.8336
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 <tr>
@@ -5938,6 +8329,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0220
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -5975,6 +8368,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.3391
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -6014,6 +8409,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0581
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -6051,6 +8448,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.0978
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -6090,6 +8489,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0099
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -6128,6 +8529,8 @@ M6 vs M0
 <td style="text-align:right;">
 0.0042
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -6158,13 +8561,16 @@ M7 vs M0
 0.0000
 </td>
 <td style="text-align:right;">
-10677.2596
+NA
 </td>
 <td style="text-align:right;">
 22
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+quasi-separation: Wald test not estimable
 </td>
 </tr>
 <tr>
@@ -6196,13 +8602,16 @@ M7 vs M5
 0.0000
 </td>
 <td style="text-align:right;">
-10677.2596
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 <tr>
@@ -6242,6 +8651,8 @@ M1 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -6279,6 +8690,8 @@ M2 vs M0
 </td>
 <td style="text-align:right;">
 0.0017
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -6318,6 +8731,8 @@ M3 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -6355,6 +8770,8 @@ M4 vs M3
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -6394,6 +8811,8 @@ M5 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -6431,6 +8850,8 @@ M6 vs M0
 </td>
 <td style="text-align:right;">
 0.0000
+</td>
+<td style="text-align:left;">
 </td>
 </tr>
 <tr>
@@ -6470,6 +8891,8 @@ M7 vs M0
 <td style="text-align:right;">
 0.0000
 </td>
+<td style="text-align:left;">
+</td>
 </tr>
 <tr>
 <td style="text-align:left;">
@@ -6500,18 +8923,21 @@ M7 vs M5
 0.0002
 </td>
 <td style="text-align:right;">
-176.3912
+NA
 </td>
 <td style="text-align:right;">
-22
+NA
 </td>
 <td style="text-align:right;">
-0.0000
+NA
+</td>
+<td style="text-align:left;">
+not nested: Wald test not applicable
 </td>
 </tr>
 </tbody>
 </table>
-<p>[2026-10-03 21:07:24] 6.6 Model comparison complete</p>
+<p>[2026-10-06 04:00:56] 6.6 Model comparison complete</p>
 </div>
 <div id="feature-level-associations-first-onset-any-bsd" class="section level2">
 <h2>6.7 Feature-Level Associations (First Onset, Any BSD)</h2>
@@ -6984,6 +9410,1097 @@ numeric (per 1 SD)
 </tr>
 </tbody>
 </table>
+<table class="table table-striped table-hover table-condensed table-responsive" style="font-size: 11px; margin-left: auto; margin-right: auto;">
+<caption style="font-size: initial !important;">
+Each predictor alone (covariate-adjusted), any BSD: cluster label versus every clustering feature (CR2 by participant)
+</caption>
+<thead>
+<tr>
+<th style="text-align:left;">
+framework
+</th>
+<th style="text-align:left;">
+predictor
+</th>
+<th style="text-align:left;">
+scale
+</th>
+<th style="text-align:right;">
+OR
+</th>
+<th style="text-align:right;">
+CI_lo
+</th>
+<th style="text-align:right;">
+CI_hi
+</th>
+<th style="text-align:right;">
+p
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+cbcl_dp_raw_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.490
+</td>
+<td style="text-align:right;">
+1.375
+</td>
+<td style="text-align:right;">
+1.616
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+sds_total
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.372
+</td>
+<td style="text-align:right;">
+1.269
+</td>
+<td style="text-align:right;">
+1.484
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.355
+</td>
+<td style="text-align:right;">
+1.259
+</td>
+<td style="text-align:right;">
+1.458
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+ACE_index_nonabuse_emo_sum_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.334
+</td>
+<td style="text-align:right;">
+1.208
+</td>
+<td style="text-align:right;">
+1.473
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bas__fs_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.320
+</td>
+<td style="text-align:right;">
+1.193
+</td>
+<td style="text-align:right;">
+1.460
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bis_sum__v01
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.293
+</td>
+<td style="text-align:right;">
+1.165
+</td>
+<td style="text-align:right;">
+1.436
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+mh_y_upps__purg_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.285
+</td>
+<td style="text-align:right;">
+1.165
+</td>
+<td style="text-align:right;">
+1.418
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+mh_y_upps__nurg_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.285
+</td>
+<td style="text-align:right;">
+1.165
+</td>
+<td style="text-align:right;">
+1.417
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bas__rr_sum__v01
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.192
+</td>
+<td style="text-align:right;">
+1.067
+</td>
+<td style="text-align:right;">
+1.331
+</td>
+<td style="text-align:right;">
+0.002
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bas__dr_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.180
+</td>
+<td style="text-align:right;">
+1.073
+</td>
+<td style="text-align:right;">
+1.298
+</td>
+<td style="text-align:right;">
+0.001
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+nc_y_nihtb__flnkr__uncor_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.095
+</td>
+<td style="text-align:right;">
+0.984
+</td>
+<td style="text-align:right;">
+1.219
+</td>
+<td style="text-align:right;">
+0.095
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+nc_y_nihtb__pttcp__uncor_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.903
+</td>
+<td style="text-align:right;">
+0.817
+</td>
+<td style="text-align:right;">
+0.998
+</td>
+<td style="text-align:right;">
+0.045
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+fc_p_nsc__ns_mean
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.902
+</td>
+<td style="text-align:right;">
+0.826
+</td>
+<td style="text-align:right;">
+0.985
+</td>
+<td style="text-align:right;">
+0.022
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+nc_y_nihtb__lswmt__uncor_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.902
+</td>
+<td style="text-align:right;">
+0.821
+</td>
+<td style="text-align:right;">
+0.991
+</td>
+<td style="text-align:right;">
+0.032
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+le_l_coi__addr1__coi__total__national_zscore
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.843
+</td>
+<td style="text-align:right;">
+0.769
+</td>
+<td style="text-align:right;">
+0.924
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.158
+</td>
+<td style="text-align:right;">
+1.755
+</td>
+<td style="text-align:right;">
+2.653
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.945
+</td>
+<td style="text-align:right;">
+1.367
+</td>
+<td style="text-align:right;">
+2.767
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+family_history_hospitalization
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.785
+</td>
+<td style="text-align:right;">
+1.342
+</td>
+<td style="text-align:right;">
+2.374
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+bullying
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.679
+</td>
+<td style="text-align:right;">
+1.364
+</td>
+<td style="text-align:right;">
+2.066
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+family_history_depression
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.355
+</td>
+<td style="text-align:right;">
+1.107
+</td>
+<td style="text-align:right;">
+1.659
+</td>
+<td style="text-align:right;">
+0.003
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+family_history_psychosis
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.293
+</td>
+<td style="text-align:right;">
+0.698
+</td>
+<td style="text-align:right;">
+2.394
+</td>
+<td style="text-align:right;">
+0.413
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+abuse_physical
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.194
+</td>
+<td style="text-align:right;">
+0.375
+</td>
+<td style="text-align:right;">
+3.799
+</td>
+<td style="text-align:right;">
+0.764
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+First onset (DTH)
+</td>
+<td style="text-align:left;">
+abuse_sexual
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+0.858
+</td>
+<td style="text-align:right;">
+0.276
+</td>
+<td style="text-align:right;">
+2.666
+</td>
+<td style="text-align:right;">
+0.791
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+cbcl_dp_raw_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.481
+</td>
+<td style="text-align:right;">
+1.374
+</td>
+<td style="text-align:right;">
+1.596
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+sds_total
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.371
+</td>
+<td style="text-align:right;">
+1.273
+</td>
+<td style="text-align:right;">
+1.478
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+ACE_index_nonabuse_emo_sum_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.368
+</td>
+<td style="text-align:right;">
+1.240
+</td>
+<td style="text-align:right;">
+1.509
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+mh_p_gbi_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.342
+</td>
+<td style="text-align:right;">
+1.254
+</td>
+<td style="text-align:right;">
+1.437
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bas__fs_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.286
+</td>
+<td style="text-align:right;">
+1.161
+</td>
+<td style="text-align:right;">
+1.424
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bis_sum__v01
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.260
+</td>
+<td style="text-align:right;">
+1.137
+</td>
+<td style="text-align:right;">
+1.397
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+mh_y_upps__nurg_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.253
+</td>
+<td style="text-align:right;">
+1.133
+</td>
+<td style="text-align:right;">
+1.385
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+mh_y_upps__purg_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.253
+</td>
+<td style="text-align:right;">
+1.137
+</td>
+<td style="text-align:right;">
+1.380
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bas__dr_sum
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.146
+</td>
+<td style="text-align:right;">
+1.041
+</td>
+<td style="text-align:right;">
+1.262
+</td>
+<td style="text-align:right;">
+0.005
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+mh_y_bisbas__bas__rr_sum__v01
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.146
+</td>
+<td style="text-align:right;">
+1.026
+</td>
+<td style="text-align:right;">
+1.280
+</td>
+<td style="text-align:right;">
+0.016
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+nc_y_nihtb__flnkr__uncor_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+1.097
+</td>
+<td style="text-align:right;">
+0.984
+</td>
+<td style="text-align:right;">
+1.222
+</td>
+<td style="text-align:right;">
+0.094
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+nc_y_nihtb__pttcp__uncor_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.920
+</td>
+<td style="text-align:right;">
+0.834
+</td>
+<td style="text-align:right;">
+1.016
+</td>
+<td style="text-align:right;">
+0.099
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+fc_p_nsc__ns_mean
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.915
+</td>
+<td style="text-align:right;">
+0.839
+</td>
+<td style="text-align:right;">
+0.997
+</td>
+<td style="text-align:right;">
+0.043
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+nc_y_nihtb__lswmt__uncor_score
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.897
+</td>
+<td style="text-align:right;">
+0.817
+</td>
+<td style="text-align:right;">
+0.984
+</td>
+<td style="text-align:right;">
+0.022
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+le_l_coi__addr1__coi__total__national_zscore
+</td>
+<td style="text-align:left;">
+per 1 SD
+</td>
+<td style="text-align:right;">
+0.848
+</td>
+<td style="text-align:right;">
+0.773
+</td>
+<td style="text-align:right;">
+0.930
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+cluster (higher- vs lower-risk)
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+2.249
+</td>
+<td style="text-align:right;">
+1.838
+</td>
+<td style="text-align:right;">
+2.751
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+family_history_mania
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.943
+</td>
+<td style="text-align:right;">
+1.375
+</td>
+<td style="text-align:right;">
+2.745
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+bullying
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.751
+</td>
+<td style="text-align:right;">
+1.432
+</td>
+<td style="text-align:right;">
+2.141
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+family_history_hospitalization
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.716
+</td>
+<td style="text-align:right;">
+1.301
+</td>
+<td style="text-align:right;">
+2.264
+</td>
+<td style="text-align:right;">
+0.000
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+abuse_physical
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.469
+</td>
+<td style="text-align:right;">
+0.505
+</td>
+<td style="text-align:right;">
+4.271
+</td>
+<td style="text-align:right;">
+0.480
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+family_history_depression
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.392
+</td>
+<td style="text-align:right;">
+1.142
+</td>
+<td style="text-align:right;">
+1.696
+</td>
+<td style="text-align:right;">
+0.001
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+family_history_psychosis
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+1.034
+</td>
+<td style="text-align:right;">
+0.556
+</td>
+<td style="text-align:right;">
+1.926
+</td>
+<td style="text-align:right;">
+0.915
+</td>
+</tr>
+<tr>
+<td style="text-align:left;">
+Occurrence
+</td>
+<td style="text-align:left;">
+abuse_sexual
+</td>
+<td style="text-align:left;">
+present vs absent
+</td>
+<td style="text-align:right;">
+0.949
+</td>
+<td style="text-align:right;">
+0.360
+</td>
+<td style="text-align:right;">
+2.501
+</td>
+<td style="text-align:right;">
+0.915
+</td>
+</tr>
+</tbody>
+</table>
+<pre><code>[2026-10-06 04:05:37] 6.7 Feature-level and single-predictor effect sizes complete </code></pre>
 </div>
 <div id="supplementary-within-cluster-ridge-regression-exploratory" class="section level2">
 <h2>6.8 Supplementary: Within-Cluster Ridge Regression (Exploratory)</h2>
@@ -7526,7 +11043,7 @@ abuse_sexual
 </tr>
 </tbody>
 </table>
-<pre><code>[2026-10-03 21:08:24] 6.8 Within-cluster ridge complete </code></pre>
+<pre><code>[2026-10-06 04:06:31] 6.8 Within-cluster ridge complete </code></pre>
 </div>
 <div id="compact-takeaway-table" class="section level2">
 <h2>6.9 Compact Takeaway Table</h2>
@@ -7602,7 +11119,7 @@ All features vs cluster label
 0.049 [0.030, 0.067]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 <tr>
@@ -7653,7 +11170,7 @@ All features vs cluster label
 0.041 [0.011, 0.072]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 <tr>
@@ -7704,7 +11221,7 @@ All features vs cluster label
 -0.003 [-0.058, 0.048]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 <tr>
@@ -7755,7 +11272,7 @@ All features vs cluster label
 0.060 [0.030, 0.090]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 <tr>
@@ -7806,7 +11323,7 @@ All features vs cluster label
 0.039 [0.022, 0.057]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 <tr>
@@ -7857,7 +11374,7 @@ All features vs cluster label
 0.032 [0.003, 0.063]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 <tr>
@@ -7908,7 +11425,7 @@ All features vs cluster label
 0.006 [-0.037, 0.052]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 <tr>
@@ -7959,7 +11476,7 @@ All features vs cluster label
 0.040 [0.013, 0.069]
 </td>
 <td style="text-align:left;">
-&lt; .001
+n/a (not nested)
 </td>
 </tr>
 </tbody>

@@ -21,8 +21,11 @@ set -euo pipefail
 IFS=$'\n\t'
 
 # Set paths
-IMG=/home/exacloud/gscratch/NagelLab/staff/sam/packages/abcd-mds-risk-r_0.1.8.sif
+IMG=/home/exacloud/gscratch/NagelLab/staff/sam/packages/abcd-mds-risk-r_0.1.9.sif
 REPO=/home/exacloud/gscratch/NagelLab/staff/sam/projects/ABCD_MDS_Risk
+
+# Clustering configuration whose MVFS is evaluated (override at submit time: CONFIG=... sbatch ...)
+CONFIG="${CONFIG:-fallback_emo_ace}"
 
 # Rmd location inside repo
 RMD_REL="scripts/main_analysis/1_clustering/6_mvfs_k_calculation.Rmd"
@@ -55,6 +58,7 @@ echo "Git commit: ${GIT_HASH}"
 echo "Container: ${IMG}"
 echo "Rmd: ${REPO}/${RMD_REL}"
 echo "REPO env: ${REPO}"
+echo "Config: ${CONFIG}"
 
 # Move to script directory
 cd "${REPO}/scripts/main_analysis/1_clustering"
@@ -66,7 +70,7 @@ tail -F "${DETAILED_LOG}" & TAILPID=$!
 apptainer exec \
   -B /home/exacloud/gscratch/NagelLab:/home/exacloud/gscratch/NagelLab \
   "${IMG}" \
-  Rscript -e "rmarkdown::render('${REPO}/${RMD_REL}', quiet = FALSE)"
+  Rscript -e "rmarkdown::render('${REPO}/${RMD_REL}', params = list(config = '${CONFIG}'), output_file = '6_mvfs_k_calculation_${CONFIG}.html', quiet = FALSE)"
 
 # Stop background tail
 kill "$TAILPID" 2>/dev/null || true

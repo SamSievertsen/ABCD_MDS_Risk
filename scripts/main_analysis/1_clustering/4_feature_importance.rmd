@@ -8,7 +8,10 @@ output:
     number_sections: false
     df_print: paged
 params:
+  config: "fallback_emo_ace" # clustering configuration whose fit is analyzed (inputs and outputs are namespaced by it)
   mode: "auto"               # "auto" | "seed" | "aggregate" options to specify run mode
+  refit_per_seed: false      # FALSE: importance on the anchor solution; TRUE: refit per seed with nstart starts
+  nstart: 25                 # starts for the optional per-seed refit
                                 # "auto": run seed-level if SLURM_ARRAY_TASK_ID set, else aggregate
                                 # "seed": run single seed (requires seed_index)
                                 # "aggregate": run aggregation only
@@ -52,7 +55,7 @@ This script implements the feature-importance pipeline for the k-prototypes clus
 * Redundancy flags: simple correlation/Cramér’s V flags among features
 * Surrogate triangulation: XGBoost + SHAP used only for descriptive corroboration/visualization, not as a hard selection gate
 
-Re-clustering and explicit "minimal viable feature set" selection will be deferred to a dedicated follow-up script (`5_parsimonious_feature_selection.Rmd`), where subsets will be evaluated by how well they reproduce the full 17-feature solution (e.g., via ARI stability threshold). In the current script, all importance summaries (i.e., centroid separation, MCR, and SHAP) are treated as continuous characterizations of how features drive the 2-cluster geometry, with any high-stringency "keep" sets used for sensitivity descriptions rather than as the sole definition of "important" features
+Re-clustering and explicit "minimal viable feature set" selection will be deferred to a dedicated follow-up script (`5_parsimonious_feature_selection.Rmd`), where subsets will be evaluated by how well they reproduce the full-feature solution (e.g., via ARI stability threshold). In the current script, all importance summaries (i.e., centroid separation, MCR, and SHAP) are treated as continuous characterizations of how features drive the 2-cluster geometry, with any high-stringency "keep" sets used for sensitivity descriptions rather than as the sole definition of "important" features
 
 ### 1. Setup & Environment
 
@@ -96,16 +99,18 @@ suppressPackageStartupMessages({
   library(ggExtra)
 })
 
-#1.2 Define canonical project I/O paths
+#1.2 Define canonical project I/O paths, namespaced by configuration
+#    (the aggregate step pools every per-seed file it finds, so outputs from another feature set must never share these folders)
+fi_root <- here("results", "main_analysis", "1_clustering", "4_feature_importance", params$config)
 paths <- list(
   data_dir = here("data", "data_processed"),
   risk_csv = here("data", "data_processed", "risk_variable_data.csv"),
-  kproto_rds = here("data", "data_processed", "kproto_results", "kproto_z_score.rds"),
-  out_dir = here("results", "main_analysis", "1_clustering", "4_feature_importance"),
-  seed_dir = here("results", "main_analysis", "1_clustering", "4_feature_importance", "seed_level"),
-  sum_dir = here("results", "main_analysis", "1_clustering", "4_feature_importance", "summary"),
-  fig_dir = here("results", "main_analysis", "1_clustering", "4_feature_importance", "figures"),
-  shap_dir = here("results", "main_analysis", "1_clustering", "4_feature_importance", "shap"))
+  kproto_rds = here("data", "data_processed", "kproto_results", sprintf("kproto_%s_%s.rds", params$config, params$scaling)),
+  out_dir = fi_root,
+  seed_dir = file.path(fi_root, "seed_level"),
+  sum_dir = file.path(fi_root, "summary"),
+  fig_dir = file.path(fi_root, "figures"),
+  shap_dir = file.path(fi_root, "shap"))
 
 #1.3 Ensure output directories exist before writing artifacts
 invisible(lapply(paths, dir.create, showWarnings = FALSE, recursive = TRUE))
@@ -189,6 +194,10 @@ if (!file.exists(kp_path)) {
 #2.2.3 Read k-prototypes and extract k, lambda
 #2.2.3.1 Read k-prototypes object(s) and select the one for params$k_opt
 kp_any <- readRDS(kp_path)
+
+#2.2.3.1.1 Confirm the cached fits belong to this configuration (fingerprint written by 2_risk_group_k_calculation.Rmd)
+fp <- attr(kp_any, "fingerprint")
+if (is.null(fp) || !identical(fp$config, params$config)) stop("kproto cache fingerprint does not match config ", params$config)
 
 #2.2.3.2 Create a function to dynamically select the kproto object of interest
 pick_kproto <- function(obj, k_target) {
@@ -678,7 +687,7 @@ if (!is.null(cents$numeric) && nrow(cents$numeric) > 0 && length(num_cols) > 0) 
 
 #### 4b. Correlation Diagnostics
 
-**Goal:** Characterize the correlation/collinearity structure among the 17 risk features, highlighting correlated “blocks” (e.g., symptom burden) that may behave interchangeably in permutation and SHAP analyses
+**Goal:** Characterize the correlation/collinearity structure among the risk features, highlighting correlated “blocks” (e.g., symptom burden) that may behave interchangeably in permutation and SHAP analyses
 
 ```{r correlation_diagnostics, message = FALSE, warning = FALSE, echo = FALSE}
 
@@ -713,7 +722,7 @@ if (length(features_used) > 1) {
                      tl.col = "black",
                      tl.cex = 0.6,
                      mar = c(0, 0, 1, 0),
-                     title = "Correlation matrix (all 17 risk features)")
+                     title = glue::glue("Correlation matrix (all {length(features_used)} risk features)"))
   dev.off()
 }
 
@@ -978,7 +987,7 @@ if (!is.null(cents$numeric) && nrow(cents$numeric) > 0 && length(num_cols) > 0) 
 
 ### 5. Seed-Level Importance Array Task
 
-**Goal:** For a given seed, re-fit k-prototypes (same k, lambda, nstart), compute per-feature MCR with `biter` permutations, evaluate the shadow-max threshold, and emit a per-seed CSV. These are treated as continuous descriptive measures of how sensitive the cluster labels are to perturbations of each feature, not as a sole keep/drop gate for said risk features
+**Goal:** For a given seed, take the anchor solution (or, if `refit_per_seed` is TRUE, re-fit k-prototypes with the same k and lambda), compute per-feature MCR with `biter` permutations, evaluate the shadow-max threshold, and emit a per-seed CSV. These are treated as continuous descriptive measures of how sensitive the cluster labels are to perturbations of each feature, not as a sole keep/drop gate for said risk features
 
 ```{r feature_importance, message = FALSE, echo = FALSE, warning = FALSE}
 
@@ -991,9 +1000,14 @@ run_seed <- function(seed_idx) {
   stopifnot(!is.na(seed))
   set.seed(seed)
 
-  #5.1.2 Refit k-prototypes for this seed and use its own assignments as the base
-  kp <- kproto(x = risk_dt[, ..features_used], k = params$k_opt, lambda = lambda_used,
-               nstart = 8, verbose = FALSE)
+  #5.1.2 Base model for this seed: by default the anchor (reported) solution, so seeds vary only the permutations and
+  #      shadow draws; an optional per-seed refit uses params$nstart (8 starts reach the anchor only ~79% of the time)
+  kp <- if (isTRUE(params$refit_per_seed)) {
+    kproto(x = risk_dt[, ..features_used], k = params$k_opt, lambda = lambda_used,
+           nstart = params$nstart, verbose = FALSE)
+  } else {
+    kp0
+  }
   base_assign <- predict_clusters(kp, risk_dt[, ..features_used])
   
   #5.1.2.1 Guard to ensure basePred equals predFUN(as.data.frame(data)) for the same frame
@@ -1132,7 +1146,11 @@ if (params$mode %in% c("auto", "aggregate")) {
   seed_files <- list.files(paths$seed_dir,
                            pattern = "feature_importance_seed[0-9]+\\.csv$",
                            full.names = TRUE)
-  stopifnot(length(seed_files) > 0)
+  #7.1.1.0 Require every seed: a partial set would be summarized silently otherwise
+  if (length(seed_files) != as.integer(params$n_seeds)) {
+    stop(sprintf("Found %d seed files in %s; expected n_seeds = %d. Rerun the missing seeds before aggregating.",
+                 length(seed_files), paths$seed_dir, as.integer(params$n_seeds)))
+  }
   all_df <- lapply(seed_files, readr::read_csv, show_col_types = FALSE) |>
     bind_rows()
 
@@ -1155,8 +1173,8 @@ if (params$mode %in% c("auto", "aggregate")) {
   stabA <- all_df |>
     group_by(feature) |>
     summarise(
+      mcr_sd = sd(mcr_mean,  na.rm = TRUE),    # computed first: summarise() is sequential, so after the next line mcr_mean is one value
       mcr_mean = mean(mcr_mean, na.rm = TRUE),
-      mcr_sd = sd(mcr_mean,  na.rm = TRUE),
       thr_feat_mean = mean(shadow_thr_feat, na.rm = TRUE),
       thr_feat_sd = sd(shadow_thr_feat,   na.rm = TRUE),
       win_rate_feat = mean(pass_shadow_feat, na.rm = TRUE),
@@ -1171,8 +1189,8 @@ if (params$mode %in% c("auto", "aggregate")) {
   stab <- all_df |>
     group_by(feature) |>
     summarise(
+      mcr_sd = sd(mcr_mean,  na.rm = TRUE),    # computed first: summarise() is sequential, so after the next line mcr_mean is one value
       mcr_mean = mean(mcr_mean, na.rm = TRUE),
-      mcr_sd = sd(mcr_mean,  na.rm = TRUE),
       win_rate = mean(pass_shadow_feat, na.rm = TRUE),
       .groups = "drop") |>
     arrange(desc(mcr_mean)) |>
@@ -1261,6 +1279,21 @@ if (params$mode %in% c("auto", "aggregate")) {
 
   #7.1.8 Write the enriched summary and final keep set to CSV
   write_csv2(stab, file.path(paths$sum_dir, "feature_importance_summary.csv"))
+  
+  #7.x Across-seed consistency check: with every seed using the same (anchor) partition, seeds differ only in their
+  #    permutation and shadow draws, so each feature's MCR should vary little across seeds. Large variation means the
+  #    seeds were computed on different partitions, and the summary should not be used
+  cons <- stab |>
+    dplyr::filter(mcr_mean > 0) |>
+    dplyr::transmute(feature, mcr_mean, mcr_sd, cv = mcr_sd / mcr_mean) |>
+    dplyr::arrange(dplyr::desc(cv))
+  cat(sprintf("\nAcross-seed consistency: refit_per_seed = %s; maximum CV across features = %.3f (feature: %s)\n",
+              isTRUE(params$refit_per_seed), max(cons$cv, na.rm = TRUE), cons$feature[1]))
+  if (any(cons$cv > 0.25, na.rm = TRUE)) {
+    warning("Across-seed CV exceeds 0.25 for: ", paste(cons$feature[cons$cv > 0.25], collapse = ", "),
+            ". Seeds may not share a base partition; inspect before using this summary.")
+  }
+  print(knitr::kable(utils::head(cons, 10), digits = 4, caption = "Across-seed consistency of MCR (largest CVs first)"))
   write_csv2(final_keep,file.path(paths$sum_dir, "final_keep_features.csv"))
   .log("{format(Sys.time(), '%Y-%m-%d %H:%M:%OS3')}|FI_AGG_DONE|kept={nrow(final_keep)}")
 }
@@ -1529,11 +1562,11 @@ if (params$mode %in% c("auto", "aggregate")) {
   #8.9.1 Mean SHAP global importance bar chart
   png(file.path(paths$fig_dir, "shap_mean_global_importance.png"), 
       width = width_inches, height = height_inches, units = "in", res = 300)
-  print(shapviz::sv_importance(sv, show_numbers = TRUE))
+  print(shapviz::sv_importance(sv, show_numbers = TRUE, max_display = Inf))
   dev.off()
   
   #8.9.2 SHAP global importance distributions (beeswarm) with improved color scale
-  p_bee <- shapviz::sv_importance(sv, kind = "beeswarm") +
+  p_bee <- shapviz::sv_importance(sv, kind = "beeswarm", max_display = Inf) +
     ggplot2::scale_color_viridis_c(option = "inferno")
   png(file.path(paths$fig_dir, "shap_global_importance_distributions.png"), 
       width = width_inches * 1.2, height = height_inches * 1.5, units = "in", res = 300)
